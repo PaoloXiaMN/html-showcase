@@ -6,6 +6,7 @@
         "{{PLUGIN_ROOT}}/bin/html-showcase-mcp"
       ],
       "tools": {
+        "preview_designs": { "eager": true },
         "list_templates": {
           "eager": true
         },

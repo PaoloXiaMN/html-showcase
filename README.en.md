@@ -1,12 +1,32 @@
 # HTML Showcase
 
-[简体中文](README.md) · **English** · [v1.3.0 release notes](docs/v1.3.0.md) · [Apache 2.0](LICENSE)
+[简体中文](README.md) · **English** · [v1.4.0 release notes](docs/v1.4.0.md) · [Apache 2.0](LICENSE)
 
 Turn JSON into offline HTML presentations, proposals, and reports with Python or an AI assistant. Draw on a slide during a talk, then switch the same file to continuous reading. Export a PDF for print or a single slide as a PNG.
 
 ![A fictional book swap. Mysteries account for 38 of 100 books, with display ideas for Sunday on the right.](assets/preview.jpg)
 
 *Slide 2 of the [book swap example](examples/quickstart.json). All data is fictional.*
+
+## Visual Design Studio in v1.4.0
+
+[Browse 10 designs and 30 slides](docs/gallery/README.md) · [Download the interactive gallery](https://github.com/PaoloXiaMN/html-showcase/releases/download/v1.4.0/HTML-Showcase-Gallery.html) · [Sample input](examples/studio.json)
+
+Try a few layouts with the same content before rendering the entire deck. From the project root, run these commands.
+
+```sh
+python3 bin/html-showcase preview -d examples/studio.json -o preview.html --no-date-stamp
+python3 bin/html-showcase render -t slide-deck -d examples/studio.json --design swiss-grid -o talk.html --no-date-stamp
+python3 bin/html-showcase review -d examples/studio.json
+python3 bin/html-showcase gallery -d examples/studio.json -o gallery.html --no-date-stamp
+```
+
+1. Open `preview.html` to compare three directions. Click to enlarge, then copy the selected `--design` flag into the render command. Choose your own set with `--designs swiss-grid warm-human ai-future`.
+2. Open `talk.html` and press **T** for a searchable thumbnail grid. Click a slide to jump or press Esc to return. The audience can see the grid, including unrevealed steps.
+3. Use `review` to spot runs of three or more similar layouts and pages with high content density. These are structural estimates. Use `audit` to check rendered overflow.
+4. Open `gallery.html` to compare all ten designs. Previews sample up to three pages, favoring a cover, evidence and an argument. Notes are excluded. Keep any sensitive visible content private.
+
+`--design` sets the composition. Override the suggested palette with `--theme`. The JSON field `design` is independent of the narrative `style` field. Existing decks keep their layout by default. Regenerate and merge your MCP config with `init-mcp` to use `preview_designs`, `render_html` and `review_deck`.
 
 ## Make your first deck
 

@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTML Showcase · 设计画廊</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f5ef;margin:0 auto;max-width:1720px;padding:3vw;color:#102a30;font:15px/1.55 system-ui}
+header,nav,footer,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header{border-bottom:1px solid #c7cfca;padding-bottom:14px;font-weight:700;letter-spacing:.08em}
+h1{font-size:clamp(26px,3.5vw,54px);line-height:1.15;margin:32px 0 12px;letter-spacing:-.04em}
+p,small{color:#506766}nav{justify-content:flex-start;margin:22px 0}button{font:inherit;border:1px solid #c5cfca;color:inherit;background:transparent;cursor:pointer;padding:7px 14px;border-radius:7px}
+button[aria-pressed=true],button:hover{background:#103e3b;color:white}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:32px 20px}
+article{min-width:0}article b{font-size:18px}.frame{overflow:hidden;position:relative;width:100%;aspect-ratio:16/9;padding:0;background:white;margin:10px 0;display:block;cursor:zoom-in;border:0}
+iframe{position:absolute;left:0;top:0;border:none;width:1280px;height:720px;transform-origin:0 0;pointer-events:none}
+code{font-size:13px;user-select:all}dialog{border:0;padding:16px;width:min(94vw,145vh);background:#f5f5ef;border-radius:10px}
+dialog::backdrop{background:#091616dc}dialog .frame{cursor:zoom-out}footer{border-top:1px solid #c7cfca;padding-top:16px;margin:36px 0}
+</style><body>
+<header>HTML SHOWCASE <small>VISUAL DESIGN STUDIO　/　1.4</small></header>
+<h1>把同一份内容，放进不同版式</h1>
+<p>切换原稿页码，点击页面放大。选中风格后，把下方参数加入 render 命令。</p>
+<nav aria-label="原稿页码"></nav><main></main>
+<footer>预览只含代表页，页脚按样稿重新编号。正式交付前请检查全稿排版。</footer>
+<dialog><div class="row"><b></b><button onclick="this.closest('dialog').close()">关闭 Esc</button></div><div id="zoom"></div></dialog>
+<script>
+const [pages,entries]=/*PAYLOAD*/;
+const main=document.querySelector('main'),nav=document.querySelector('nav'),modal=document.querySelector('dialog');
+let current=0,selected='';
+const fit=new ResizeObserver(records=>records.forEach(({target,contentRect})=>{
+  if(target.firstChild)target.firstChild.style.transform='scale('+contentRect.width/1280+')';
+}));
+function frame(entry,large=false){
+  const box=document.createElement('button'),view=document.createElement('iframe');
+  box.className='frame';box.ariaLabel=large?'缩小':'放大'+entry[1];
+  view.setAttribute('sandbox','');view.tabIndex=-1;view.title=entry[1];
+  view.srcdoc=entry[3].replace('</head>',`<style>
+  .no-print,.step-pill{display:none!important}
+  .deck-stage{box-shadow:none!important;transform:none!important}
+  .slide{display:none!important}
+  .slide:nth-child(${current+1}){display:flex!important;opacity:1!important;transform:none!important}
+  *,*:before,*:after{animation:none!important;transition:none!important}
+  </style></head>`);
+  box.append(view);fit.observe(box);
+  box.onclick=()=>{if(large){modal.close();return}
+    modal.querySelector('b').textContent=entry[1]+' · 原稿第 '+pages[current]+' 页';
+    document.querySelector('#zoom').replaceChildren(frame(entry,true));modal.showModal()};
+  return box;
+}
+modal.onclose=()=>{const z=document.querySelector('#zoom');if(z.firstChild)fit.unobserve(z.firstChild);z.replaceChildren()};
+function show(index){
+  current=index;fit.disconnect();main.replaceChildren();
+  [...nav.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+  for(const e of entries){
+    const a=document.createElement('article');
+    a.innerHTML='<div class="row"><b></b><small></small></div><div class="row"><code></code><button class="pick">选择</button></div>';
+    a.querySelector('b').textContent=e[1];a.querySelector('small').textContent=e[2];
+    a.querySelector('code').textContent='--design '+e[0];
+    a.firstChild.after(frame(e));const pick=a.querySelector('.pick');
+    pick.dataset.name=e[0];pick.onclick=()=>{selected=e[0];mark()};main.append(a);
+  }
+  mark();
+}
+function mark(){document.querySelectorAll('.pick').forEach(b=>{
+  const active=b.dataset.name===selected;b.setAttribute('aria-pressed',active);b.textContent=active?'已选 ✓':'选择'
+})}
+pages.forEach((n,i)=>{const b=document.createElement('button');b.textContent='第 '+n+' 页';b.onclick=()=>show(i);nav.append(b)});
+show(0);
+</script></body></html>

@@ -1,12 +1,32 @@
 # HTML Showcase
 
-**简体中文** · [English](README.en.md) · [v1.3.0 更新说明](docs/v1.3.0.md) · [Apache 2.0](LICENSE)
+**简体中文** · [English](README.en.md) · [v1.4.0 更新说明](docs/v1.4.0.md) · [Apache 2.0](LICENSE)
 
 用 Python 或 AI 助手把 JSON 生成可离线打开的 HTML 演示文稿、提案和报告。演讲时在幻灯片上画重点，结束后把同一份文件切换到连续阅读模式。需要打印或插图时，可另存为 PDF 或 PNG。
 
 ![虚构的社区换书活动示例。100 本书中有 38 本推理小说，右侧列出次日陈列建议。](assets/preview.jpg)
 
 *由[换书活动示例](examples/quickstart.json)生成的第 2 页。数据为虚构，可自行修改。*
+
+## v1.4.0 视觉设计工作室
+
+[在线浏览十种风格与 30 张实拍图](docs/gallery/README.md) · [下载交互画廊](https://github.com/PaoloXiaMN/html-showcase/releases/download/v1.4.0/HTML-Showcase-Gallery.html) · [示例源稿](examples/studio.json)
+
+先用自己的内容试排，再决定整套演示的风格。下载项目后在根目录运行以下命令。
+
+```sh
+python3 bin/html-showcase preview -d examples/studio.json -o preview.html --no-date-stamp
+python3 bin/html-showcase render -t slide-deck -d examples/studio.json --design swiss-grid -o talk.html --no-date-stamp
+python3 bin/html-showcase review -d examples/studio.json
+python3 bin/html-showcase gallery -d examples/studio.json -o gallery.html --no-date-stamp
+```
+
+1. 打开 `preview.html`，默认对比战略咨询、产品发布、现代东方。点击页面放大，选择后复制 `--design` 参数，替换第二条命令中的选项。可用 `--designs swiss-grid warm-human ai-future` 自选三个不同风格。
+2. 打开 `talk.html`，按 **T** 浏览全稿缩略图。输入关键词或页码筛选，点击跳页，按 Esc 返回。总览会投到主屏，可能显示尚未揭示的内容。
+3. `review` 按原稿页码报告连续三页以上的重复结构与高密度页面。结果只作提示，实际溢出另用 `audit` 检查。
+4. 打开 `gallery.html`，用相同文稿预览全部十款风格。样稿最多三页，优先选封面、数据和观点页，不写入讲稿。源文件与客户素材请妥善保管。
+
+`--design` 控制构图，`--theme` 可覆盖默认配色。JSON 根字段 `design` 与提纲叙事字段 `style` 独立。未指定设计时沿用旧版排版。MCP 客户端可重新运行 `init-mcp` 并合并配置，使用 `preview_designs`、`render_html` 和 `review_deck`。
 
 ## 生成第一份演示
 

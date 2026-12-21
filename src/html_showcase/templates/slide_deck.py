@@ -488,13 +488,14 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
             )
             side_col = _render_side_column(s_cards, s_bullets, default_bullets_title="核心解读")
 
+            pair = ' class="studio-pair"' if data.get("design") and not s.get("chart_position") else ""
             if s.get("chart_position") == "right" or c_type in ("review-slip", "slip"):
                 body_parts.append(
                     f'<div style="display:grid;grid-template-columns:0.86fr 1.14fr;gap:16px;align-items:stretch;">{side_col}{chart_wrap}</div>'
                 )
             else:
                 body_parts.append(
-                    f'<div style="display:grid;grid-template-columns:1.18fr 1fr;gap:16px;align-items:start;">{chart_wrap}{side_col}</div>'
+                    f'<div{pair} style="display:grid;grid-template-columns:1.18fr 1fr;gap:16px;align-items:start;">{chart_wrap}{side_col}</div>'
                 )
         else:
             if s.get("cards_first") and s_cards:

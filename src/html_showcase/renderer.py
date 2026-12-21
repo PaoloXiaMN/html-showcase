@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 from .motion import build_motion_css, build_motion_js
 from .templates import TEMPLATE_REGISTRY
 from .templates.schemas import validate_input
+from .designs import design_css
 from .themes import THEMES, build_base_css
 
 LARGE_IMAGE_WARN_BYTES = int(1.5 * 1024 * 1024)
@@ -146,6 +147,8 @@ def render_document(
     entry = TEMPLATE_REGISTRY[template]
     body_html = entry["renderer"](render_data, theme)
     base_css = build_base_css(theme, is_slide_deck=is_deck, theme_overrides=effective_overrides)
+    if is_deck and data.get("design"):
+        base_css += design_css(data["design"])
     motion_css = build_motion_css()
     motion_js = build_motion_js()
     extra_css = _sanitize_extra_css(data.get("extra_css"))

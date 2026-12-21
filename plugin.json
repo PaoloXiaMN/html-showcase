@@ -1,7 +1,7 @@
 {
   "name": "html-showcase",
   "displayName": "HTML Showcase（科技演讲与商务方案导出）",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "license": "Apache-2.0",
   "outputNaming": {
     "pattern": "YYYY-MM-DD 标题.扩展名",
@@ -11,7 +11,7 @@
     "optOut": "CLI 加 --no-date-stamp；MCP 工具传 no_date_stamp: true",
     "idempotent": "文件名已含 YYYY-MM-DD 或 YYYYMMDD 时不重复添加"
   },
-  "description": "离线演示与商务文档工具。支持连续阅读、临时手绘批注、离线全文搜索、选页预览、无讲稿分享、中文分行、流程图标、红绿灯分级、版式审阅、五种叙事风格、按时长策划、逐页编辑、版本快照与并排对比、品牌包复用、自动拆页、Chrome 排版检查和 PDF / PNG 导出。",
+  "description": "离线演示与商务文档工具。支持十种视觉设计、三方案预览、全稿缩略图、重复与密度检查、模板画廊、连续阅读、临时手绘批注、离线全文搜索、选页预览、无讲稿分享、中文分行、流程图标、红绿灯分级、版式审阅、五种叙事风格、按时长策划、逐页编辑、版本快照与并排对比、品牌包复用、自动拆页、Chrome 排版检查和 PDF / PNG 导出。",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "把提纲规划成 8 分钟的高管汇报，给出每页时间和证据缺口。保存初版快照，调整后生成逐页对比报告。",

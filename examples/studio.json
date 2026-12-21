@@ -1,0 +1,25 @@
+{
+  "title": "城市夜读计划",
+  "subtitle": "让社区书店的灯，再亮两个小时",
+  "tag": "NIGHT LIBRARY   /   01",
+  "author": "街区阅读实验室",
+  "confidentiality": "FICTIONAL SAMPLE · 模拟案例",
+  "slides": [
+    {
+      "layout": "data-hero", "eyebrow": "01   /   AFTER HOURS",
+      "title": "夜晚带来了新的读者",
+      "metric": {"value":"38","unit":"%","label":"首次到访的读者在 20:00 后入店"},
+      "claim": "每 100 位新读者，有 38 位赶上了延长的两小时。",
+      "source": "虚构样本 · 四周试点"
+    },
+    {
+      "title": "下一站，把夜读带到地铁口",
+      "eyebrow":"02   /   THE NEXT STOP",
+      "lead":"优先试点通勤线路上的三家社区书店，再决定是否扩大开放范围。",
+      "chart": {"type":"bar","orientation":"horizontal","title":"读者希望增加的服务 · 单选 / 人",
+        "items":[{"label":"延时借还","value":46,"highlight":true},{"label":"安静座位","value":32},{"label":"夜间共读","value":14},{"label":"饮品供应","value":8}]},
+      "cards":[{"title":"先延时借还","body":"周三到周五开放至 22:00，在入口设置自助借还台。","highlight":true},{"title":"四周后再决策","body":"对照到访人数、复访率与每晚的增量成本。"}],
+      "source":"虚构样本"
+    }
+  ]
+}

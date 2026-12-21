@@ -16,6 +16,9 @@ from .exporter import (
 )
 from .renderer import validate_html
 from .templates import TEMPLATE_REGISTRY
+from .utils import production_dated_path
+from .studio import preview_designs
+from .designs import DESIGNS
 from .themes import THEMES
 from .workflow import deliver, export_checked
 from .library import brand_kit
@@ -199,18 +202,32 @@ for tool in TOOLS:
     if tool["name"] == "extract_brand_theme":
         props["logo"] = {"type": "string", "description": "内嵌本地 Logo，返回可复用 brand_kit"}
     if tool["name"] == "render_html":
+        props["design"] = {"type": "string", "enum": list(DESIGNS)}
         props["brand_kit"] = {"type": "object", "description": "含 brand_theme 与内嵌 logo 的品牌包"}
         props["auto_fix"] = {"type": "boolean", "description": "最多三轮自动拆页或收紧排版，仅限 slide-deck"}
         props["no_notes"] = {"type": "boolean", "description": "演示 HTML 不写入讲者备注。可编辑源稿仍含备注。"}
         props["save_source"] = {"type": "boolean", "description": "保存可编辑 .source.json"}
+TOOLS.append({"name": "preview_designs", "description": "生成三种视觉方案或十款画廊 HTML，默认不含讲稿",
+              "inputSchema": {"type": "object", "required": ["data", "output_path"], "properties": {
+                  "data": {"type": "object"}, "output_path": {"type": "string"}, "base_dir": {"type": "string"},
+                  "gallery": {"type": "boolean"}, "no_date_stamp": {"type": "boolean"},
+                  "designs": {"type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": True,
+                              "items": {"type": "string", "enum": list(DESIGNS)}}}}})
 TOOLS.extend({"name": key, "description": value[0], "inputSchema": operation_schema(key)}
              for key, value in OPERATIONS.items())
 
 
 def _call_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
+    if name == "preview_designs":
+        path = args["output_path"]
+        if not args.get("no_date_stamp"):
+            path = production_dated_path(path)
+        return preview_designs(args["data"], path, args.get("designs"), args.get("base_dir"),
+                               args.get("gallery", False))
     if name == "list_templates":
         include_schema = args.get("include_schema", True)
         return {
+            "designs": DESIGNS,
             "chart_types": SUPPORTED_CHART_TYPES,
             "themes": {k: v["label"] for k, v in THEMES.items()},
             "chrome_binary": find_chrome(),

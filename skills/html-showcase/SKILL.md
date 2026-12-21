@@ -5,6 +5,12 @@ description: 将客户共创方案、16:9 演示胶片、业务体检诊断、�
 
 # HTML Showcase — 咨询级商务演示、20 类自动图表与讲演动效规范
 
+## 1.4 视觉方案与总览
+
+- 用 list_templates 查看 designs。用 preview_designs 传入 data 和 output_path 生成三个设计方向的 HTML，designs 可指定三个不同标识。gallery 为 true 时展示十种。无须为了试排补造数据。预览只取代表页，不写入讲稿，正文仍需核对。
+- 将选中的 design 传给 render_html。用户已指定品牌或主题时保留其配色。未指定风格的旧稿保持原样。design 管视觉版式，style 管叙事。
+- 检查 review_deck 的 visual_review.issues，按原稿页码复核重复结构与高密度页。不要自动删减原文。导出前运行实际排版检查。按 T 浏览和搜索全稿缩略图，按 Esc 退出。
+
 ## 1.3 阅读与临时批注
 
 - 现场演讲推荐 start_view 为 slides。另存客户版可设置 start_view 为 mobile 和 include_notes 为 false，窄屏直接连续阅读。V 切换模式，点击百分比还原适宽。

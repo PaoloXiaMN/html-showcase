@@ -17,6 +17,21 @@ window.addEventListener('load', () => {
     new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,isComposing}));
   const search = value => {query.value = value; query.dispatchEvent(new Event('input'));};
   function check(ok, msg) {if (!ok) throw new Error(msg);}
+  key('t');
+  check(document.querySelectorAll('.thumb').length===6,'thumbnail count');
+  const thumb = document.querySelector('.thumb');
+  check(thumb.shadowRoot.querySelector('.slide.active'),'miniature');
+  search('#3');
+  check(document.querySelectorAll('.jump-card:not([hidden])').length===1,'filter grid');
+  document.getElementById('jumpMode').click();
+  check(!document.querySelector('.thumb'),'cleanup');
+  document.getElementById('jumpMode').click();
+  key('Enter');
+  check(location.hash==='#3','grid selection');
+  key('t');
+  key('Escape');
+  check(!document.querySelector('.thumb'),'grid release');
+  window.deckJump(0);
   key('/');
   search('异常 主管');
   check(query.getAttribute('aria-activedescendant') === 'jumpResult3','body match');

@@ -1,5 +1,6 @@
 """Registry and JSON Schemas for all 8 business & tech-keynote HTML templates."""
 
+from ..designs import DESIGNS
 from ..charts import SUPPORTED_CHART_TYPES
 from .documents import (
     render_client_proposal,
@@ -68,6 +69,7 @@ TEMPLATE_REGISTRY = {
                 "confidentiality": {"type": "string"},
                 "logo": {"type": "string", "description": "封面 Logo：本地图片路径或 data URI（建议使用白色/反白版以适配深色封面）；渲染时自动内联为 base64"},
                 "show_subtitle": {"type": "boolean", "description": "控制自动封面副标题显示，保留原稿"},
+                "design": {"type":"string","enum":list(DESIGNS)},
                 "start_view": {"type":"string", "enum":["slides","scroll","mobile"], "description":"放映、连续阅读或仅窄屏自动阅读"},
                 "include_notes": {"type": "boolean", "description": "设为 false 时生成的演示 HTML 不写入封面和各页讲者备注，源 JSON 仍保留。"},
                 "cover_logo": {"type": "string", "description": "仅封面使用的 Logo，优先级高于 logo"},

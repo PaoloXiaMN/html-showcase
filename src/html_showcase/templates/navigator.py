@@ -5,6 +5,7 @@ PANEL = """
   <div class="jump-tools">
     <input id="jumpQuery" type="search" aria-label="搜索幻灯片" placeholder="搜索标题、正文，或输入页码" autocomplete="off" spellcheck="false">
     <span id="jumpCount" role="status"></span>
+    <button id="jumpMode" type="button" aria-pressed="false">总览</button>
     <button id="jumpClose" type="button" onclick="toggleJump()" aria-label="关闭目录">×</button>
   </div>
   <div class="jump-split">
@@ -18,6 +19,14 @@ PANEL = """
 </div>"""
 
 CSS = """
+#jumpMode {width:62px;font-size:15px;flex-shrink:0}
+.jump-panel.overview {width:min(1500px,100%)}
+.overview .jump-side {display:none}
+.overview .jump-split {grid-template-columns:minmax(0,1fr)}
+.overview .jump-grid {max-width:none;height:74dvh;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:14px}
+.overview .jump-card {padding:8px;align-self:start}
+.overview .jump-title {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb {display:block;aspect-ratio:16/9;overflow:hidden;margin-bottom:8px;background:#102138;pointer-events:none}
 .jump-modal {padding:clamp(10px,3vw,40px);background:rgba(5,13,27,.93)}
 .jump-panel {width:min(1120px,100%);max-height:90dvh;display:flex;flex-direction:column;
   gap:16px;color:#eaf2ff;font:15px/1.45 var(--font-sans)}
@@ -69,28 +78,61 @@ SCRIPT = r"""
       if (selected !== i && !card.hidden && matchMedia('(hover:hover)').matches) choose(i, false);
     });
   });
-  function showPreview() {
-    if (selected < 0 || !preview.clientWidth || !preview.attachShadow) return;
-    if (!previewStage) {
-      const shadow = preview.attachShadow({mode:'open'});
+  const mode = document.getElementById('jumpMode');
+  const panel = mode.closest('.jump-panel');
+  let overview = false;
+  function miniature(host, index) {
+    const shadow = host.shadowRoot || host.attachShadow({mode:'open'});
+    if (!shadow.firstChild) {
       const style = document.createElement('style');
       style.textContent = deckCss + `
         .deck-stage {transform-origin:top left!important;pointer-events:none}
         *,*::before,*::after {animation:none!important;transition:none!important}
-        .step-pill,.no-print {display:none!important}
+        .step-pill,.no-print,canvas {display:none!important}
         .slide,.step-hidden,.reveal-item {opacity:1!important;transform:none!important}
       `;
-      previewStage = document.createElement('div');
-      previewStage.className = 'deck-stage';
-      shadow.append(style,previewStage);
+      const frame = document.createElement('div');
+      frame.className = 'deck-stage';
+      shadow.append(style,frame);
     }
-    const copy = slides[selected].cloneNode(true);
+    const frame = shadow.lastChild;
+    const copy = slides[index].cloneNode(true);
     copy.classList.add('active');
     copy.querySelectorAll('.kpi-value[data-raw]').forEach(el => el.textContent = el.dataset.raw);
     copy.querySelectorAll('.step-hidden,.is-spotlighted').forEach(el => el.classList.remove('step-hidden','is-spotlighted'));
-    previewStage.replaceChildren(copy);
-    previewStage.style.transform = 'scale(' + preview.clientWidth / 1280 + ')';
+    frame.replaceChildren(copy);
+    frame.style.transform = 'scale(' + host.clientWidth / 1280 + ')';
+    return frame;
   }
+  function showPreview() {
+    if (!overview && selected >= 0 && preview.clientWidth) previewStage = miniature(preview,selected);
+  }
+  const sizes = new ResizeObserver(entries => entries.forEach(({target,contentRect}) => {
+    if (target.shadowRoot) target.shadowRoot.lastChild.style.transform = 'scale(' + contentRect.width / 1280 + ')';
+  }));
+  function setOverview(on) {
+    overview = on;
+    mode.textContent = on ? '列表' : '总览';
+    mode.setAttribute('aria-pressed',String(on));
+    panel.classList.toggle('overview',on);
+    sizes.disconnect();
+    jumpCards.forEach((card,i) => {
+      card.querySelector('.thumb')?.remove();
+      if (!on) return;
+      const host = document.createElement('span');
+      host.className = 'thumb';
+      host.setAttribute('aria-hidden','true');
+      host.inert = true;
+      card.prepend(host);
+      miniature(host,i);
+      sizes.observe(host);
+    });
+  }
+  mode.onclick = () => {
+    setOverview(!overview);
+    choose(selected,true);
+    query.focus({preventScroll:true});
+  };
   function choose(i, scroll) {
     if (selected >= 0) jumpCards[selected].setAttribute('aria-selected','false');
     selected = i;
@@ -129,15 +171,17 @@ SCRIPT = r"""
   function hideNavigator() {
     if (document.activeElement.closest('#jumpModal')) document.activeElement.blur();
     document.body.classList.remove('jump-open');
+    if (overview) setOverview(false);
     if (previewStage) previewStage.replaceChildren();
     if (lastFocus && lastFocus.isConnected) lastFocus.focus({preventScroll:true});
     lastFocus = null;
   }
-  window.toggleJump = function() {
+  window.toggleJump = function(grid=false) {
     if (document.body.classList.contains('jump-open')) return hideNavigator();
     if (document.body.matches('.blackout-on,.help-open')) return;
     lastFocus = document.activeElement;
     document.body.classList.add('jump-open');
+    if (grid === true) setOverview(true);
     query.value = '';
     filterSlides();
     query.focus({preventScroll:true});
@@ -154,12 +198,16 @@ SCRIPT = r"""
     e.stopImmediatePropagation();
     if (e.isComposing || e.keyCode === 229 || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'Escape') hideNavigator();
-    else if (e.key === 'Tab') (document.activeElement === query ? closeJump : query).focus();
+    else if (e.key === 'Tab') {
+      const controls=[query,mode,closeJump];
+      controls[(controls.indexOf(document.activeElement)+(e.shiftKey?2:1))%3].focus();
+    }
     else if (e.key === 'Enter' && e.target === query) {
       if (selected >= 0) window.deckJump(selected);
     } else if (matches.length && ['ArrowUp','ArrowDown'].includes(e.key)) {
-      const next = matches.indexOf(selected) + (e.key === 'ArrowDown' ? 1 : -1);
-      choose(matches[(next + matches.length) % matches.length],true);
+      const cols = overview ? getComputedStyle(document.getElementById('jumpList')).gridTemplateColumns.split(' ').length : 1;
+      const next = matches.indexOf(selected) + (e.key === 'ArrowDown' ? cols : -cols);
+      choose(matches[((next % matches.length) + matches.length) % matches.length],true);
     } else return;
     e.preventDefault();
   },true);

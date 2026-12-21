@@ -2,6 +2,7 @@
 from copy import deepcopy
 from pathlib import Path
 
+from .designs import DESIGNS
 from .decks import normalize, cover_offset, save_json, split_list
 from .exporter import audit_html, export_html
 from .renderer import render_document, validate_html
@@ -70,12 +71,18 @@ def deliver(args):
     template = args["template"]
     is_deck = template == "slide-deck"
     data = normalize(args["data"]) if is_deck else args["data"]
+    if args.get("design"):
+        if not is_deck or args["design"] not in DESIGNS:
+            raise ValueError("design 仅支持 slide-deck 和已注册的视觉风格")
+        data["design"] = args["design"]
     if args.get("no_notes"):
         if not is_deck:
             raise ValueError("no_notes 仅支持 slide-deck")
         data["include_notes"] = False
     saved = data.get("_showcase", {}) if isinstance(data, dict) else {}
     theme = args.get("theme") or saved.get("theme", "editorial")
+    if is_deck and data.get("design") and not args.get("theme") and (args.get("design") or not saved.get("theme")):
+        theme = DESIGNS[data["design"]][1]
     base_dir = args.get("base_dir") or saved.get("base_dir")
     auto = args.get("auto_fix", False)
     changes = []
@@ -120,6 +127,7 @@ def deliver(args):
         meta = {"template": template, "theme": theme, "base_dir": str(Path(base_dir or ".").resolve())}
         result["source_path"] = save_json(source, dict(data, _showcase=meta))
     if is_deck:
+        result["design"] = data.get("design")
         result["notes_included"] = data.get("include_notes") is not False and bool(
             data.get("cover_notes") or any(s.get("notes") for s in data["slides"]))
         if data.get("include_notes") is False and result.get("source_path"):

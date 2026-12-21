@@ -1,5 +1,6 @@
 """Deterministic run of show. No network calls or invented evidence."""
 import re
+from .studio import visual_review
 from .projection import layout_advice
 from .templates.slide_deck import _parse_duration
 
@@ -87,8 +88,6 @@ def describe(deck):
             gaps.append(slide["id"])
         if not seconds:
             warnings.append(f"第 {n} 页未分配时长")
-        if layout == "content" and len(rows) >= 2 and all(r["layout"] == layout for r in rows[-2:]):
-            warnings.append(f"第 {n} 页连续使用内容页，可考虑用引语或数据页调整节奏")
         rows.append(dict(page=n, id=slide["id"], title=slide.get("title", ""),
                          role=slide.get("role") or role, layout=layout, start_sec=at,
                          seconds=seconds, notes=slide.get("notes", "")))
@@ -96,4 +95,8 @@ def describe(deck):
     target = _parse_duration(deck.get("duration", ""))
     if target and target != at:
         warnings.append(f"已分配 {at} 秒，与目标 {target} 秒不一致")
-    return dict(storyboard=rows, total_sec=at, needs_evidence=gaps, warnings=warnings, layout_tips=tips)
+    visual = visual_review(slides, offset)
+    for issue in visual["issues"]:
+        pos = str(issue["page"]) if "page" in issue else f'{issue["start"]}–{issue["end"]}'
+        warnings.append(f'第 {pos} 页：{issue["advice"]}')
+    return dict(visual_review=visual, storyboard=rows, total_sec=at, needs_evidence=gaps, warnings=warnings, layout_tips=tips)

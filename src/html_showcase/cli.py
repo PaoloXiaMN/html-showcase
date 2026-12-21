@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .studio import DEFAULTS, preview_designs
+from .designs import DESIGNS
 from .exporter import VIEWPORT_PRESETS, audit_html, chrome_launch_diagnostics, extract_brand_theme, find_chrome
 from .renderer import validate_html
 from .workflow import deliver, export_checked
@@ -19,6 +21,7 @@ from .utils import production_dated_path
 
 def cmd_templates(args: argparse.Namespace) -> int:
     payload = {
+        "designs": DESIGNS,
         "chart_types": SUPPORTED_CHART_TYPES,
         "themes": {k: v["label"] for k, v in THEMES.items()},
         "templates": {
@@ -31,6 +34,20 @@ def cmd_templates(args: argparse.Namespace) -> int:
         },
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_studio(args):
+    source = Path(args.data).expanduser()
+    data = read_json(source)
+    if args.command == "review":
+        result = operate("review_deck", {"data": data})
+        result = {"ok": result["ok"], **result["visual_review"]}
+    else:
+        result = preview_designs(data, production_dated_path(args.output) if not args.no_date_stamp else args.output,
+                                 args.designs, data.get("_showcase", {}).get("base_dir") or str(source.parent),
+                                 args.command == "gallery")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -202,6 +219,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_ren.add_argument("-t", "--template", required=True, choices=list(TEMPLATE_REGISTRY.keys()))
     p_ren.add_argument("-d", "--data", required=True, help="JSON file path or '-' for stdin")
     p_ren.add_argument("-o", "--output", required=True, help="Output .html file path")
+    for name in ("preview", "gallery", "review"):
+        studio = sub.add_parser(name, help={"preview": "Compare three slide designs", "gallery": "Browse all ten designs",
+                                             "review": "Check slide repetition and text density"}[name])
+        studio.add_argument("-d", "--data", required=True)
+        if name != "review":
+            studio.add_argument("-o", "--output", required=True)
+            studio.add_argument("--no-date-stamp", action="store_true")
+            studio.set_defaults(designs=None)
+        if name == "preview":
+            studio.add_argument("--designs", nargs=3, choices=list(DESIGNS), default=DEFAULTS)
+        studio.set_defaults(func=cmd_studio)
+    p_ren.add_argument("--design", choices=list(DESIGNS))
     p_ren.add_argument("--theme", choices=list(THEMES.keys()))
     p_ren.add_argument("--brand-color", help="Client primary brand hex color (e.g. #006B54) to auto-synthesize custom theme")
     p_ren.add_argument("--base-dir", help="Override directory for relative assets")

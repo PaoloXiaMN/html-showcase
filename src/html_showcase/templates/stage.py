@@ -574,6 +574,7 @@ def render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_j
   <button type="button" onclick="deckGo(1)" title="下一页 (→ / Space)">→</button>
   <button type="button" id="readToggle" title="连续阅读 V">阅读 V</button>
   <button type="button" id="inkToggle" title="临时批注 P">画笔 P</button>
+  <button type="button" onclick="toggleJump(true)">总览 T</button>
   <button type="button" onclick="toggleJump()">搜索与目录 O</button>
   <button type="button" onclick="window.execReplayMotion && window.execReplayMotion(document.querySelector('.slide.active'))">动效 R</button>
   <button type="button" onclick="document.body.classList.toggle('laser-on')">激光 L</button>
@@ -602,6 +603,7 @@ def render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_j
       <div class="help-row"><span>下一步 / 下一页</span><span class="help-kbd">→ / Space / PgDn</span></div>
       <div class="help-row"><span>上一步 / 上一页</span><span class="help-kbd">← / PgUp</span></div>
       <div class="help-row"><span>独立演讲者控台</span><span class="help-kbd">N</span></div>
+      <div class="help-row"><span>全稿缩略图</span><span class="help-kbd">T</span></div>
       <div class="help-row"><span>搜索正文 / 按页码跳转</span><span class="help-kbd">O · G · /</span></div>
       <div class="help-row"><span>一键黑屏控场（兼容翻页笔）</span><span class="help-kbd">B / .</span></div>
       <div class="help-row"><span>现场红色激光笔</span><span class="help-kbd">L</span></div>
@@ -942,6 +944,7 @@ def render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_j
     if (e.key === '?' || e.key === 'h' || e.key === 'H') {{ window.toggleHelp(); return; }}
     if (document.body.classList.contains('jump-open') || document.body.classList.contains('help-open')) return;
     if (e.key === 'b' || e.key === 'B' || e.key === '.') {{ window.toggleBlackout(); return; }}
+    if (!e.metaKey && !e.ctrlKey && e.key.toLowerCase() === 't') {{ e.preventDefault(); window.toggleJump(true); return; }}
     if (e.key === 'g' || e.key === 'G' || e.key === 'o' || e.key === 'O' || e.key === '/') {{ e.preventDefault(); window.toggleJump(); }}
     else if (e.key === 'f' || e.key === 'F') {{ window.toggleFull(); }}
     else if (e.key === 'Home') {{ window.deckJump(0); }}

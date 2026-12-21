@@ -1,0 +1,35 @@
+name: Publish HTML Showcase v1.4.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.4.0.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'PaoloXiaMN/html-showcase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Publish tested source and offline gallery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          gh api "repos/$GH_REPO/contents/docs/v1.4.0.md?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > notes.md
+          gh api "repos/$GH_REPO/contents/docs/gallery/index.html?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > HTML-Showcase-Gallery.html
+          test -s notes.md
+          grep -q 'VISUAL DESIGN STUDIO' HTML-Showcase-Gallery.html
+          gh release create v1.4.0 HTML-Showcase-Gallery.html --target "$GITHUB_SHA" --title "HTML Showcase v1.4.0 · Visual Design Studio" --notes-file notes.md
