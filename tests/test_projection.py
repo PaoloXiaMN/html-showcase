@@ -19,6 +19,9 @@ class Projection(unittest.TestCase):
     def render(self):
         return render_document("slide-deck", self.deck, "consulting-navy")["html"]
 
+    def test_static_slide_transition(self):
+        self.assertIn("html.static-export .slide { transition: none !important; }", self.render())
+
     def test_breaks(self):
         self.assertEqual(clauses("核对；再签发。", 16), "核对；<br>再签发。")
         self.assertEqual(clauses("核对；再签发。", 16, "off"), "核对；再签发。")

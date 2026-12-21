@@ -1,0 +1,22 @@
+name: Publish HTML Showcase v1.3.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.3.0.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'PaoloXiaMN/html-showcase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish the tested commit with bilingual notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          gh api "repos/$GH_REPO/contents/docs/v1.3.0.md?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > notes.md
+          test -s notes.md
+          gh release create v1.3.0 --target "$GITHUB_SHA" --title "HTML Showcase v1.3.0 · Continuous reading and live annotations" --notes-file notes.md

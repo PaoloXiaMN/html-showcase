@@ -1,0 +1,30 @@
+{
+  "confidentiality": "FICTIONAL SAMPLE DATA",
+  "title": "The neighborhood book swap",
+  "subtitle": "A fictional weekend event · Sample data",
+  "slides": [
+    {
+      "layout": "content",
+      "eyebrow": "01 / SATURDAY",
+      "title": "Mysteries found the most new readers",
+      "lead": "Visitors took home 100 books. Nearly two in five were mysteries.",
+      "chart": {
+        "type": "bar",
+        "orientation": "horizontal",
+        "title": "Books taken home",
+        "items": [
+          {"label": "Mystery", "value": 38, "highlight": true},
+          {"label": "Fantasy", "value": 26},
+          {"label": "History", "value": 18},
+          {"label": "Poetry", "value": 12},
+          {"label": "Travel", "value": 6}
+        ]
+      },
+      "cards": [
+        {"title": "Sunday display", "highlight": true, "bullets": ["Put mysteries near the entrance.", "Pair each one with a fantasy pick."]},
+        {"title": "Try next time", "bullets": ["Invite readers to write a one-line review."]}
+      ],
+      "notes": "Ask the audience which book they would recommend."
+    }
+  ]
+}

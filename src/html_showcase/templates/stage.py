@@ -45,6 +45,7 @@ def render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_j
     transition: opacity 0.26s var(--ease-exec), transform 0.26s var(--ease-exec);
     overflow: hidden;
   }}
+  html.static-export .slide {{ transition: none !important; }}
   .slide.active {{
     opacity: 1;
     transform: translateX(0);
