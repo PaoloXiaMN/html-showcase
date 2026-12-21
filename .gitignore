@@ -1,0 +1,15 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# macOS metadata
+.DS_Store
+
+# Generated demo artifacts (keep source package lean)
+demo_output/
+
+.showcase/
+
+# Local MCP configuration
+/mcp_config.json
