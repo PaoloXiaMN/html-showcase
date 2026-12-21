@@ -1,0 +1,61 @@
+{
+  "title": "数字员工一期实施作战蓝图",
+  "subtitle": "6 周跑通“合同初审 + 异常签发”闭环，按阶段门禁验收上线",
+  "client": "星云装备制造集团",
+  "author": "企业 AI 工程化交付团队",
+  "date": "2026-12",
+  "tag": "ROADMAP BLUEPRINT",
+  "summary": "以财务与法务高频审单为突破口，第 2 周完成样本基线校准，第 4 周在真实单据上试跑人机接力，第 6 周达到 95% 自动放行率与 100% 审计留痕后正式签收。",
+  "gates": [
+    {
+      "phase": "GATE 01",
+      "title": "数据与规则对齐",
+      "duration": "W1 - W2",
+      "desc": "梳理 120 份历史样本与 18 条红线规则，确立权威事实源。",
+      "deliverable": "《规则底座与验收基线》",
+      "highlight": true
+    },
+    {
+      "phase": "GATE 02",
+      "title": "影子模式并行验证",
+      "duration": "W3 - W4",
+      "desc": "数字员工与人工双轨跑数，比对召回率与误报率，沉淀批注回流机制。",
+      "deliverable": "《双轨准确度对比报告》"
+    },
+    {
+      "phase": "GATE 03",
+      "title": "生产切流与移交运维",
+      "duration": "W5 - W6",
+      "desc": "低风险单据自动放行，例外单推主管签发，完成团队培训与监控接入。",
+      "deliverable": "《上线签收单与运维手册》"
+    }
+  ],
+  "gantt": {
+    "title": "6 周核心交付里程碑排期",
+    "periods": ["W1", "W2", "W3", "W4", "W5", "W6"],
+    "tasks": [
+      {"label": "历史样本清洗与规则结构化", "start": 1, "end": 2, "owner": "交付架构师", "highlight": true},
+      {"label": "审单工作流与异常审阅单开发", "start": 2, "end": 4, "owner": "工程团队"},
+      {"label": "影子模式双轨跑数与阈值校准", "start": 3, "end": 5, "owner": "业务专家", "milestone": "准确率≥95%"},
+      {"label": "生产灰度切流与审计日志验收", "start": 5, "end": 6, "owner": "联合小组", "highlight": true, "milestone": "正式签收"}
+    ]
+  },
+  "risks": [
+    {
+      "risk": "历史制度口径冲突",
+      "trigger": "同类型单据出现 2 种以上人工判例",
+      "mitigation": "以法务负责人书面签字版本作为唯一事实源，并记录例外条件",
+      "owner": "客户法务部"
+    },
+    {
+      "risk": "一线业务员抵触新流程",
+      "trigger": "试跑第 1 周人工复核超时或跳过批注",
+      "mitigation": "先从最耗时的重复抄录环节切入，让一线先拿到减负体感",
+      "owner": "项目联席 PM"
+    }
+  ],
+  "actions": [
+    {"item": "确认 120 份脱敏历史合同样本移交", "owner": "客户法务/IT", "due": "W1 周三", "status": "进行中", "tone": "accent"},
+    {"item": "评审《人机权限红绿灯清单》", "owner": "双方项目经理", "due": "W2 周五", "status": "待启动", "tone": "warn"}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "从试点到交付，如何分配决策权？",
+  "subtitle": "试点、交付与决策权",
+  "show_subtitle": false,
+  "include_notes": false,
+  "tag": "HTML Showcase 1.3 · 按 V 阅读，按 P 批注",
+  "pills": ["工作分工", "衡量结果", "授权边界", "交付检查"],
+  "slides": [
+    {"title":"试点前，先说清四件事","cards_layout":"2x2","cards":[
+      {"title":"谁来发起？","body":"业务团队提交真实需求；交付负责人确认范围。","footer":"结果范围"},
+      {"title":"如何判断？","body":"记录当前耗时和出错情况；试点后按同一口径复测。","footer":"评价依据"},
+      {"title":"哪些可以自动做？","body":"先选可撤回、规则清晰的工作，例外情况由人确认。","footer":"授权边界"},
+      {"title":"出现问题怎么办？","body":"准备回退步骤和联系人，先演练一次再上线。","footer":"应急方案"}]},
+    {"layout":"data-hero","title":"交付等待时间","kicker":"模拟数据 · 平均等待时间","metric":{"value":"12","unit":"分钟"},"claim":"用同一流程的历史记录比较等待时间。","support":[{"value":"38 分钟","label":"试点前","note":"模拟基线"},{"value":"20 分钟","label":"第一轮试点","note":"模拟记录"}]},
+    {"title":"从单点工具到跨团队协作","chart":{"type":"flow","icons":true,"steps":[
+      {"title":"单点工具","icon":"tool","desc":"处理重复操作；保留人工校验。","deliverable":"操作记录"},
+      {"title":"协作助手","icon":"chat","desc":"整理业务材料；由负责人确认。","deliverable":"任务草稿"},
+      {"title":"流程协作","icon":"flow","current":true,"duration":"当前","desc":"按规则完成常规任务；遇到异常转交主管。","deliverable":"异常清单"},
+      {"title":"跨团队协作","icon":"org","forecast":true,"duration":"预测","desc":"串联多个部门；保留签发责任。","deliverable":"协作记录"}]}},
+    {"title":"按风险划分授权范围","cards":[
+      {"eyebrow":"GREEN · 可自动执行","title":"规则明确、可撤回","body":"汇总数据；记录每次操作。","footer":"定期抽检"},
+      {"eyebrow":"AMBER · 人工签发","title":"需要判断业务背景","body":"准备审批材料；主管签发结果。","footer":"保留签发记录"},
+      {"eyebrow":"RED · 人工决策","title":"不可逆的重大决定","body":"仅整理证据；由授权人决策。","footer":"禁止自动执行"}]},
+    {"title":"交付前的五项检查","chart":{"type":"checklist","items":[
+      {"title":"场景清晰","desc":"已明确试点范围和负责人"},
+      {"title":"事实统一","desc":"已确定依据和历史样本"},
+      {"title":"权责兜底","desc":"例外事项已有签发人"},
+      {"title":"口径对齐","desc":"验收看「离场后自运转 + 可信结果成本实降」，不看炫酷 Demo"},
+      {"title":"激励配套","desc":"已确定持续维护规则的团队"}]}}
+  ]
+}

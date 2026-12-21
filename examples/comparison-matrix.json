@@ -1,0 +1,78 @@
+{
+  "tag": "决策矩阵",
+  "date": "2026-12-11",
+  "author": "架构评估组",
+  "title": "对外交付物导出引擎选型对比",
+  "subtitle": "围绕跨 Agent 通用性、零安装门槛与离线交付稳定性评估 3 条技术路线",
+  "recommendation": "推荐选择「方案 A：本机 Chrome Headless + Python 零依赖内核」，以极低分发成本覆盖 95% 桌面端，且无需捆绑 300MB 浏览器镜像。",
+  "options": [
+    {
+      "id": "chrome",
+      "name": "方案 A：复用本机 Chrome",
+      "recommended": true,
+      "summary": "Python 标准库实现 CLI/MCP，自动探测本机 Chrome/Edge 执行 headless 导出。",
+      "cost": "目标机器需已安装 Chrome/Edge（缺失时提示安装）。",
+      "pros": [
+        "插件包体 < 100KB，零 npm/pip 依赖",
+        "CSS/SVG/中文字体渲染与真实浏览器 100% 一致",
+        "原生支持 PDF 与 2x 高清 PNG 导出"
+      ],
+      "cons": [
+        "无头服务器环境需手动装一次 Chromium"
+      ]
+    },
+    {
+      "id": "playwright",
+      "name": "方案 B：内置 Playwright",
+      "summary": "Node.js + Playwright 独立下载托管 Chromium 浏览器实例。",
+      "cost": "首次安装需下载 ~300MB 浏览器，且依赖 Node 环境与外网。",
+      "pros": [
+        "支持复杂交互截图与精确 DOM 高度测算",
+        "环境一致性高，不依赖系统浏览器版本"
+      ],
+      "cons": [
+        "客户内网/沙箱环境安装极易失败",
+        "冷启动与磁盘占用偏重"
+      ]
+    },
+    {
+      "id": "cloud",
+      "name": "方案 C：云端渲染服务",
+      "summary": "将 HTML 上传至云端无头服务渲染并返回短链/PDF。",
+      "cost": "需持续维护服务器与域名，且涉及敏感商务数据出境/上云合规风险。",
+      "pros": [
+        "客户端零依赖，手机可直接点短链查看"
+      ],
+      "cons": [
+        "敏感客户数据无法直接上传公网",
+        "有持续带宽与运维成本"
+      ]
+    }
+  ],
+  "criteria": [
+    {
+      "dimension": "安装包体积与依赖",
+      "weight": "30%",
+      "values": { "chrome": "< 100KB，零第三方依赖", "playwright": "300MB+（含 Chromium）", "cloud": "客户端轻，服务端重" }
+    },
+    {
+      "dimension": "离线 / 内网可用性",
+      "weight": "30%",
+      "values": { "chrome": "完全离线可用", "playwright": "安装后离线可用", "cloud": "强依赖公网" }
+    },
+    {
+      "dimension": "中文字体与排版保真度",
+      "weight": "25%",
+      "values": { "chrome": "高（直接用系统字体）", "playwright": "中（需补装中文字体）", "cloud": "中（需服务端配字体）" }
+    },
+    {
+      "dimension": "数据隐私安全性",
+      "weight": "15%",
+      "values": { "chrome": "100% 本地处理", "playwright": "100% 本地处理", "cloud": "数据需上传云端" }
+    }
+  ],
+  "decision_notes": [
+    "若未来需要在无界面 Linux 服务器批量跑任务，可在二期无缝兼容环境变量 HTML_SHOWCASE_CHROME 指向容器内 Chromium。",
+    "所有生成物均先输出离线单文件 HTML，导出失败时仍可直接使用 HTML 交付，不阻塞业务。"
+  ]
+}

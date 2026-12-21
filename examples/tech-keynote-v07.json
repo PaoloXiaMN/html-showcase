@@ -1,0 +1,241 @@
+{
+  "title": "从“买对话框”到“交付持续自运转的数字员工”",
+  "subtitle": "企业专属评测、人机接力工作台与驻场算力闭环 · v0.7.0 科技发布会示范稿",
+  "tag": "TECH KEYNOTE · 企业级智能工程化分享",
+  "confidentiality": "KEYNOTE · V0.7.0",
+  "duration": "5 分钟",
+  "author": "示例讲者",
+  "date": "2026-12",
+  "speaker": {
+    "name": "示例讲者",
+    "role": "业务负责人"
+  },
+  "stats": [
+    {
+      "value": "98.1%",
+      "label": "常规条款夜间自动放行率"
+    },
+    {
+      "value": "L4 本地",
+      "label": "敏感底价与薪酬数据不出域"
+    }
+  ],
+  "pills": [
+    "FDE × Harness 协同机制",
+    "企业专属评测与后训练资产",
+    "离场后持续自运转验收"
+  ],
+  "cover_time": "约 30 秒",
+  "cover_notes": "开场直接破题：大模型底座半年一平权，企业真正留得住的不是对话框账号，而是跑在自己内网里的业务规则本体、专属评测集与持续自运转的数字员工任务。",
+  "slides": [
+    {
+      "layout": "section",
+      "section_num": "01",
+      "short_title": "人机接力工作台",
+      "eyebrow": "PART 01 · ARCHITECTURE & WORKSPACE",
+      "title": "主语切换：让数字员工夜间跑完 90% 苦力，专家清晨只签发例外",
+      "subtitle": "按 → 推进后将依次看核心指标视觉锤与 GrapHub × AIR Station 实机界面演示",
+      "time": "约 20 秒",
+      "notes": "第一篇章：先看主语怎么从“人问 AI 答”切换成“数字员工定时跑批、专家守门拍板”。"
+    },
+    {
+      "layout": "data-hero",
+      "eyebrow": "01 · 核心交付信噪比",
+      "kicker": "百页非标技术规格书与历史 BOM 对照实测",
+      "metric": {
+        "value": "4 小时",
+        "label": "非标订单技术初审与成本核验响应周期",
+        "delta": "3.5 天 → 4 小时 (-85%)",
+        "tone": "success"
+      },
+      "claim": "把资深工程师从翻图纸、扒表格的重复劳动里解放出来，只把精力押在触碰毛利红线的 2% 例外决断上。",
+      "support": [
+        {
+          "value": "98.1%",
+          "label": "常规标准条款自动核验归类",
+          "note": "带制度原文出处"
+        },
+        {
+          "value": "<1.5%",
+          "label": "红线偏离项漏检率",
+          "note": "本体+属性图压制幻觉"
+        },
+        {
+          "value": "100%",
+          "label": "核心底价数据本地闭环",
+          "note": "AIR Station 驻场算力"
+        }
+      ],
+      "source": "长三角制造标杆共创脱敏基线（50 份历史非标订单对照评测）",
+      "time": "约 45 秒",
+      "notes": "这一页只盯住 4 小时。过去资深报价工程师要翻三天半图纸，现在夜间自动拆解比对，次晨 4 小时内完成异常复核与签发。"
+    },
+    {
+      "layout": "media-split",
+      "step_reveal": true,
+      "step_initial": 1,
+      "eyebrow": "02 · 实机界面与人机边界",
+      "title": "GrapHub 协同界面：每一条异常推送都自带制度出处与毛利影响测算",
+      "lead": "本页已开启 step_reveal 逐点揭示：按 → 依次亮出左侧三层治理设计，再聚焦右侧实机窗口",
+      "time": "约 60 秒",
+      "notes": "按右键逐条揭示：第一张卡讲三态分流；第二张卡讲专家批注如何一键回流成后训练与评测资产；最后看右侧浏览器框里的真实审阅单界面。",
+      "cards": [
+        {
+          "eyebrow": "GATE 01 · 三态分流",
+          "title": "PASS 自动放行 · ESCALATE 强推人审",
+          "highlight": true,
+          "body": "420 笔夜间核验任务中 412 笔常规项静默归档，仅将 2 笔触碰毛利或工艺红线的例外单推给专家拍板。"
+        },
+        {
+          "eyebrow": "GATE 02 · 资产沉淀",
+          "title": "专家每一次修正，直接固化为下期评测集",
+          "body": "点击“确认签发并回流”后，系统自动将本次特殊工艺溢价系数写入企业规则本体与 SFT/QLoRA 后训练样本池。"
+        }
+      ],
+      "media": {
+        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4ODAgNDk1IiB3aWR0aD0iODgwIiBoZWlnaHQ9IjQ5NSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMwNzBEMTkiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMEQxODJDIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiYXIiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIwIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzM4QkRGOCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiM2MzY2RjEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI4ODAiIGhlaWdodD0iNDk1IiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxyZWN0IHg9IjE4IiB5PSIxOCIgd2lkdGg9IjE4NiIgaGVpZ2h0PSI0NTkiIHJ4PSI4IiBmaWxsPSIjMEYxQjMxIiBzdHJva2U9IiMxRjMzNTQiLz4KICA8dGV4dCB4PSIzNCIgeT0iNDgiIGZpbGw9IiM3REQzRkMiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiPkdSQVBIVUIgwrcgSEFSTkVTUzwvdGV4dD4KICA8cmVjdCB4PSIzMCIgeT0iNjYiIHdpZHRoPSIxNjIiIGhlaWdodD0iMzQiIHJ4PSI1IiBmaWxsPSJyZ2JhKDU2LDE4OSwyNDgsMC4xNikiIHN0cm9rZT0iIzM4QkRGOCIvPgogIDx0ZXh0IHg9IjQyIiB5PSI4OCIgZmlsbD0iI0Y4RkFGQyIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjYwMCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiPuKWuCDlpJzpl7Tlt6Hmo4DpmJ/liJcgKDQyMCk8L3RleHQ+CiAgPHRleHQgeD0iNDIiIHk9IjEyOCIgZmlsbD0iIzk0QTNCOCIgZm9udC1zaXplPSIxMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiPiAg5LyB5Lia6KeE5YiZ5pys5L2T5bqTPC90ZXh0PgogIDx0ZXh0IHg9IjQyIiB5PSIxNjIiIGZpbGw9IiM5NEEzQjgiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIj4gIOivhOa1i+mbhuS4juWbnua1geaJueazqDwvdGV4dD4KICA8dGV4dCB4PSI0MiIgeT0iMTk2IiBmaWxsPSIjOTRBM0I4IiBmb250LXNpemU9IjEzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiI+ICDmnKzlnLDnrpflipvoioLngrnnm5Hmjqc8L3RleHQ+CiAgPHJlY3QgeD0iMzAiIHk9IjQwOCIgd2lkdGg9IjE2MiIgaGVpZ2h0PSI1NCIgcng9IjYiIGZpbGw9IiMwOTEyMjEiIHN0cm9rZT0iIzFFMzM1MiIvPgogIDxjaXJjbGUgY3g9IjQ2IiBjeT0iNDI4IiByPSI1IiBmaWxsPSIjMkRENEJGIi8+CiAgPHRleHQgeD0iNTgiIHk9IjQzMiIgZmlsbD0iIzJERDRCRiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSI+QUlSIFNUQVRJT04gwrcgTE9DQUw8L3RleHQ+CiAgPHRleHQgeD0iNDIiIHk9IjQ1MCIgZmlsbD0iIzhCOURCNSIgZm9udC1zaXplPSIxMS41IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIj5MNCDmlbDmja7kuI3lh7rln58gwrcgOTkuOTglPC90ZXh0PgoKICA8cmVjdCB4PSIyMjAiIHk9IjE4IiB3aWR0aD0iNjQyIiBoZWlnaHQ9IjkyIiByeD0iOCIgZmlsbD0iIzBGMUIzMSIgc3Ryb2tlPSIjMUYzMzU0Ii8+CiAgPHRleHQgeD0iMjQyIiB5PSI0NiIgZmlsbD0iIzhCOURCNSIgZm9udC1zaXplPSIxMiIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSI+QVVUTy1WRVJJRklFRCAoUEFTUyk8L3RleHQ+CiAgPHRleHQgeD0iMjQyIiB5PSI4NCIgZmlsbD0iI0Y4RkFGQyIgZm9udC1zaXplPSIzMCIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiPjQxMiDnrJQgPHRzcGFuIGZpbGw9IiMyREQ0QkYiIGZvbnQtc2l6ZT0iMTQiPjk4LjElPC90c3Bhbj48L3RleHQ+CiAgPGxpbmUgeDE9IjQzNiIgeTE9IjMyIiB4Mj0iNDM2IiB5Mj0iOTYiIHN0cm9rZT0iIzFGMzM1NCIvPgogIDx0ZXh0IHg9IjQ1OCIgeT0iNDYiIGZpbGw9IiM4QjlEQjUiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiPkhVTUFOIEdBVEUgKEVTQ0FMQVRFKTwvdGV4dD4KICA8dGV4dCB4PSI0NTgiIHk9Ijg0IiBmaWxsPSIjRkJCRjI0IiBmb250LXNpemU9IjMwIiBmb250LXdlaWdodD0iNzAwIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiI+MiDnrJQgPHRzcGFuIGZpbGw9IiNDQkQ1RTEiIGZvbnQtc2l6ZT0iMTQiPuW+heS4k+WutuetvuWPkTwvdHNwYW4+PC90ZXh0PgogIDxsaW5lIHgxPSI2NTgiIHkxPSIzMiIgeDI9IjY1OCIgeTI9Ijk2IiBzdHJva2U9IiMxRjMzNTQiLz4KICA8dGV4dCB4PSI2ODAiIHk9IjQ2IiBmaWxsPSIjOEI5REI1IiBmb250LXNpemU9IjEyIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIj5DWUNMRSBMQVRFTkNZPC90ZXh0PgogIDx0ZXh0IHg9IjY4MCIgeT0iODQiIGZpbGw9IiMzOEJERjgiIGZvbnQtc2l6ZT0iMzAiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIj4xNCBtaW4gPHRzcGFuIGZpbGw9IiMyREQ0QkYiIGZvbnQtc2l6ZT0iMTQiPi04OSU8L3RzcGFuPjwvdGV4dD4KCiAgPHJlY3QgeD0iMjIwIiB5PSIxMjYiIHdpZHRoPSI2NDIiIGhlaWdodD0iMjE0IiByeD0iOCIgZmlsbD0iIzBGMUIzMSIgc3Ryb2tlPSIjMkQ0QTc3Ii8+CiAgPHJlY3QgeD0iMjIwIiB5PSIxMjYiIHdpZHRoPSI2NDIiIGhlaWdodD0iMyIgZmlsbD0idXJsKCNiYXIpIi8+CiAgPHRleHQgeD0iMjQyIiB5PSIxNTgiIGZpbGw9IiM3REQzRkMiIGZvbnQtc2l6ZT0iMTIuNSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSI+RVhDRVBUSU9OICMwMiDCtyDpnZ7moIfnrrHkvZPop4TmoLzlgY/nprvpooToraY8L3RleHQ+CiAgPHJlY3QgeD0iNzQyIiB5PSIxNDEiIHdpZHRoPSI5OCIgaGVpZ2h0PSIyMiIgcng9IjQiIGZpbGw9InJnYmEoMjUxLDE5MSwzNiwwLjE2KSIgc3Ryb2tlPSIjRkJCRjI0Ii8+CiAgPHRleHQgeD0iNzkxIiB5PSIxNTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNGQkJGMjQiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIj7op6bnorDmr5vliKnnuqLnur88L3RleHQ+CiAgPHJlY3QgeD0iMjQyIiB5PSIxNzQiIHdpZHRoPSIyODYiIGhlaWdodD0iNzQiIHJ4PSI2IiBmaWxsPSIjMDkxMjIxIiBzdHJva2U9IiMxRjMzNTQiLz4KICA8dGV4dCB4PSIyNTgiIHk9IjE5OCIgZmlsbD0iIzhCOURCNSIgZm9udC1zaXplPSIxMiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiPuWuouaIt+inhOagvOS5puesrCAxNC4yIOadoeimgeaxgjwvdGV4dD4KICA8dGV4dCB4PSIyNTgiIHk9IjIyNiIgZmlsbD0iI0Y4RkFGQyIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiPklQNjgg6Ziy5oqkICsgMzE2TCDkuI3plIjpkqLlhrfmnb88L3RleHQ+CiAgPHJlY3QgeD0iNTQ2IiB5PSIxNzQiIHdpZHRoPSIyOTQiIGhlaWdodD0iNzQiIHJ4PSI2IiBmaWxsPSJyZ2JhKDU2LDE4OSwyNDgsMC4xMCkiIHN0cm9rZT0iIzM4QkRGOCIvPgogIDx0ZXh0IHg9IjU2MiIgeT0iMTk4IiBmaWxsPSIjN0REM0ZDIiBmb250LXNpemU9IjEyIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiI+5pWw5a2X5ZGY5bel5q+U5a+55Y6G5Y+yIEJPTSDlu7rorq48L3RleHQ+CiAgPHRleHQgeD0iNTYyIiB5PSIyMjYiIGZpbGw9IiNGOEZBRkMiIGZvbnQtc2l6ZT0iMTYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIj7moIflh4bku7bmuqLku7cgK8KlMyw4NTAgKOavm+WIqSArNC4ycHApPC90ZXh0PgogIDx0ZXh0IHg9IjI0MiIgeT0iMjgwIiBmaWxsPSIjQ0JENUUxIiBmb250LXNpemU9IjEzIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiI+5L6d5o2u5Ye65aSE77ya44CKMjAyNiDpnZ7moIfmiqXku7flt6Xoibrlrprpop3lupMgdjQuMuOAiyDCtyDnm7jkvLzljoblj7LljZUgI0ZaLTIwMjUtMTE4PC90ZXh0PgogIDxyZWN0IHg9IjYxNCIgeT0iMjk0IiB3aWR0aD0iMTEyIiBoZWlnaHQ9IjMwIiByeD0iNSIgZmlsbD0iIzM4QkRGOCIvPgogIDx0ZXh0IHg9IjY3MCIgeT0iMzE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMDQwNzBGIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiI+56Gu6K6k562+5Y+R5bm25Zue5rWBPC90ZXh0PgogIDxyZWN0IHg9IjczNiIgeT0iMjk0IiB3aWR0aD0iMTA0IiBoZWlnaHQ9IjMwIiByeD0iNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzM0QjZFIi8+CiAgPHRleHQgeD0iNzg4IiB5PSIzMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNDQkQ1RTEiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIj7kurrlt6Xopoblhpk8L3RleHQ+CgogIDxyZWN0IHg9IjIyMCIgeT0iMzU2IiB3aWR0aD0iNjQyIiBoZWlnaHQ9IjEyMSIgcng9IjgiIGZpbGw9IiMwRjFCMzEiIHN0cm9rZT0iIzFGMzM1NCIvPgogIDx0ZXh0IHg9IjI0MiIgeT0iMzg0IiBmaWxsPSIjOEI5REI1IiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNzAwIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIj5PTlRPTE9HWSAmYW1wOyBFVkFMIEZMWVdIRUVMIMK3IOi/kSA2IOWRqOS4k+WutuaJueazqOWbnua1geWHhuehrueOh+i3g+i/gTwvdGV4dD4KICA8cG9seWxpbmUgcG9pbnRzPSIyNTAsNDUyIDM1NSw0NDAgNDYwLDQyMSA1NjUsNDAyIDY3MCwzOTEgODEwLDM4MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzhCREY4IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8Y2lyY2xlIGN4PSI4MTAiIGN5PSIzODIiIHI9IjUiIGZpbGw9IiMyREQ0QkYiLz4KICA8dGV4dCB4PSI4MTAiIHk9IjQxMCIgdGV4dC1hbmNob3I9ImVuZCIgZmlsbD0iIzJERDRCRiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSI+6K+E5rWL6YCa6L+H546HIDk2LjQlPC90ZXh0Pgo8L3N2Zz4=",
+        "frame": "browser",
+        "url_bar": "graphub.internal/quoting-gate · AIR Station Local",
+        "badge": "L4 数据不出域",
+        "caption": "产品三件套协同：GrapHub（FDE Agent 协同界面）× AIR（企业专属后训练模型）× AIR Station（驻场算力主机）"
+      },
+      "foot_point": "按 B 或翻页笔 . 键可随时黑屏控场，按 ? 键查看全部现场讲演快捷键"
+    },
+    {
+      "layout": "section",
+      "section_num": "02",
+      "short_title": "评测与后训练飞轮",
+      "eyebrow": "PART 02 · COMPOUNDING MOAT",
+      "title": "底座半年一平权，企业真正的护城河是“专属评测集与后训练资产”",
+      "subtitle": "为什么越用越准、交付边际成本持续递减？看数据闭环与自运转判据",
+      "time": "约 20 秒",
+      "notes": "第二篇章：讲清楚为什么模型基座可以季度滚动选型不锁定，而企业自己的评测集和规则本体才是复利资产。"
+    },
+    {
+      "eyebrow": "03 · 数据复利闭环",
+      "title": "每一次专家拍板与纠偏，都在加厚企业的专属评测与后训练护城河",
+      "lead": "模型基座季度滚动选型不锁定；基于企业真实决策轨迹执行 SFT / RLHF / QLoRA 后训练",
+      "time": "约 45 秒",
+      "notes": "看飞轮的四个节点与中心双行说明，现在长文本说明自动平衡折行，不再截断。",
+      "diagram": {
+        "type": "flywheel",
+        "center_title": "专属评测资产",
+        "center_sub": "越用越准 · 边际交付成本递减",
+        "nodes": [
+          {
+            "title": "夜间定时自运转",
+            "desc": "拉取真实业务单据与规格书初筛",
+            "highlight": true
+          },
+          {
+            "title": "红黄绿门禁分流",
+            "desc": "常规项自动归档，争议项推审阅单"
+          },
+          {
+            "title": "业务专家签发批注",
+            "desc": "修正边界案例并补齐隐性裁量标准"
+          },
+          {
+            "title": "评测集与后训练迭代",
+            "desc": "SFT / QLoRA 更新垂域模型与规则库"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "eyebrow": "ASSET 01 · 不锁死基座",
+          "title": "模型基座季度滚动选型",
+          "body": "底层开源基座升级时，只需拿沉淀好的企业专属评测集重跑回归与轻量后训练，资产100%留存。"
+        },
+        {
+          "eyebrow": "ASSET 02 · 离场自运转",
+          "title": "Cron Job 持续运转率硬验收",
+          "highlight": true,
+          "body": "驻场工程师离场后仍按日/周/事件持续稳定交付结果，停机业务部门立刻感知，才算真数字员工。"
+        }
+      ],
+      "foot_point": "严守口径：企业专属模型训练一律为 SFT / RLHF / QLoRA 等后训练，绝非从头预训练"
+    },
+    {
+      "dark": true,
+      "step_reveal": true,
+      "step_initial": 1,
+      "eyebrow": "04 · 算清真实 ROI",
+      "title": "综合智能成本结构：把 80% 算力与复核预算花在刀刃上",
+      "lead": "验证暗色页（dark: true）下 KPI 卡与环形图扫掠动效的全套毛玻璃自适应表现",
+      "time": "约 45 秒",
+      "notes": "这一页同时验证环形图扫掠动效和暗色页局部变量继承，没有任何刺眼白底卡片。",
+      "metrics": [
+        {
+          "label": "首年综合净节约",
+          "value": "¥112万",
+          "delta": "ROI 2.9x",
+          "tone": "success",
+          "note": "已扣除软硬件全部投入"
+        },
+        {
+          "label": "主管日均复核耗时",
+          "value": "15分钟",
+          "delta": "-88%",
+          "tone": "accent",
+          "note": "仅核验标红例外单"
+        },
+        {
+          "label": "自运转任务留存率",
+          "value": "96.4%",
+          "delta": "离场 90 天实测",
+          "tone": "success",
+          "note": "每日清晨 07:30 准时推单"
+        }
+      ],
+      "chart": {
+        "type": "donut",
+        "title": "人机接力模式下专家工时重分配（按 100% 计）",
+        "unit": "%",
+        "center_label": "专家精力",
+        "items": [
+          {
+            "label": "高毛利非标边界拍板与客户沟通",
+            "value": 62
+          },
+          {
+            "label": "新工艺规则沉淀与评测回归",
+            "value": 23
+          },
+          {
+            "label": "标红异常审阅单签发核验",
+            "value": 15
+          }
+        ]
+      },
+      "bullets": [
+        "消灭跨部门催办等待与核心人员离职经验断层",
+        "敏感数据按 L1–L4 分级，核心成本底价在本地 AIR Station 闭环处理",
+        "先用 4–6 周打透单点高频速赢场景，看清复利信号再扩面"
+      ],
+      "foot_point": "经济铁律：新增智能综合成本（算力+复核+返工+治理）必须小于被消灭的组织摩擦成本"
+    },
+    {
+      "layout": "closing",
+      "eyebrow": "NEXT STEP · 共创起步",
+      "title": "不铺大摊子：挑 1 个高频高摩擦场景，4–6 周跑通自运转闭环",
+      "subtitle": "认知启蒙 → 实地参观 → 共创会，用真实业务单据和客观可测指标说话。",
+      "time": "约 25 秒",
+      "notes": "收尾页：邀请客户从单点痛点诊断切入，按 N 可在讲者控台看到完整的当前页与结束态。",
+      "takeaways": [
+        {
+          "title": "卡点体检与数据分级评估",
+          "desc": "盘点 L1–L4 数据边界与现有流程损耗，锁定首个高 ROI 切入点"
+        },
+        {
+          "title": "最小闭环驻场共创",
+          "desc": "构建企业初始规则本体与首批黄金评测集，跑通“AI 初审 + 专家签发”"
+        },
+        {
+          "title": "离场自运转硬指标验收",
+          "desc": "以周期任务持续自运转率与单位可信结果成本实降作为唯一交付判据"
+        }
+      ]
+    }
+  ]
+}

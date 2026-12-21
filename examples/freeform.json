@@ -1,0 +1,8 @@
+{
+  "title": "自定义架构速览卡（Freeform 示例）",
+  "subtitle": "在保留统一商务主题、动效聚光灯与离线零外链校验的前提下嵌入自定义 HTML 片段",
+  "tag": "FREEFORM",
+  "date": "2026-12",
+  "html": "<div class=\"grid grid-2\"><div class=\"card card-highlight\"><div class=\"card-title\"><span>边缘推理节点</span><span class=\"badge badge-accent\">低延迟</span></div><div class=\"card-body\">在客户内网私有化部署轻量模型与规则引擎，敏感单据全程不出域。</div></div><div class=\"card\"><div class=\"card-title\"><span>规则回流中枢</span><span class=\"badge badge-success\">持续复利</span></div><div class=\"card-body\">每次人工例外签发自动结构化沉淀为可版本回滚的企业硬规则。</div></div></div>",
+  "extra_css": ".card-title { letter-spacing: -0.01em; }"
+}

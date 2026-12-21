@@ -1,0 +1,152 @@
+{
+  "tag": "商业共创提案",
+  "client": "精密装备制造标杆客户",
+  "author": "解决方案架构组",
+  "date": "2026-12-11",
+  "version": "V2.0 终审版",
+  "confidentiality": "CLIENT PROPOSAL · 商业机密",
+  "source": "基于客户历史 50 份非标订单脱敏基线与现场访谈测算",
+  "title": "非标报价技术初审与成本核验智能化共创方案",
+  "subtitle": "人机接力可控拍板 · 核心底价本地闭环 · 6 周交付可量化 ROI",
+  "value_proposition": "不替换现有 ERP/PLM 系统，通过驻场构建“规格书自动拆解 + 历史 BOM 匹配 + 专家拍板接力”工作台，将非标订单报价响应周期从 3.5 天缩短至 4 小时，首年预计净节约综合成本 112 万元。",
+  "metrics": [
+    { "label": "报价响应周期", "value": "4小时", "delta": "-85%", "tone": "success", "note": "原人工耗时 3.5 天" },
+    { "label": "首年净节约测算", "value": "¥112万", "delta": "ROI 2.9x", "tone": "success", "note": "扣除软硬件全部投入" },
+    { "label": "关键参数漏审率", "value": "<1.5%", "delta": "-16.5pp", "tone": "accent", "note": "红线条款 100% 强提醒" },
+    { "label": "交付上线周期", "value": "6周", "delta": "W3 原型验收", "tone": "accent", "note": "分里程碑付款" }
+  ],
+  "sections": [
+    {
+      "title": "人机接力业务流转机制（谁干活、谁拍板）",
+      "subtitle": "点击任意模块可聚光高亮讲解；黄色角标为人工决策卡点",
+      "diagram": {
+        "type": "swimlane",
+        "stages": ["01 询盘收单", "02 参数拆解", "03 方案与成本匹配", "04 风险终审与发标"],
+        "lanes": [
+          {
+            "role": "商务销售",
+            "sub": "客户接口人",
+            "cells": [
+              { "title": "上传招标规格书", "desc": "支持 PDF / Word / 扫描件" },
+              null,
+              null,
+              { "title": "生成标准商务报价函", "desc": "一键导出偏离表附件" }
+            ]
+          },
+          {
+            "role": "AI 数字员工",
+            "sub": "7×24 自动预审",
+            "is_ai": true,
+            "cells": [
+              { "title": "文档结构化清洗", "desc": "图表与技术条款拆分" },
+              { "title": "国标与红线偏离标红", "desc": "5 分钟提取百页核心参数" },
+              { "title": "检索 Top-3 相似历史单", "desc": "自动拉取基准 BOM 与工时" },
+              { "title": "沉淀本次专家修正规则", "desc": "自动回流专属评测集" }
+            ]
+          },
+          {
+            "role": "技术与报价专家",
+            "sub": "核心决策把关",
+            "cells": [
+              null,
+              { "title": "复核高危偏离项", "desc": "仅看标红争议条目", "gate": true },
+              { "title": "调整非标定制溢价", "desc": "确认箱体特殊工艺系数" },
+              { "title": "毛利红线终审签字", "desc": "低于底线强制拦截", "gate": true }
+            ]
+          },
+          {
+            "role": "本地 ERP / 数据域",
+            "sub": "敏感底价不出内网",
+            "cells": [
+              null,
+              null,
+              { "title": "只读调取最新原材料价", "desc": "本地内网加密接口" },
+              { "title": "归档正式报价单台账", "desc": "全流程审计留痕" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "首年投入产出（ROI）财务拆解与复利飞轮",
+      "subtitle": "上：年度净收益瀑布桥接图 ｜ 下：企业专属知识资产闭环飞轮",
+      "charts": [
+        {
+          "title": "年度报价与返工综合成本变化桥接（单位：万元/年）",
+          "type": "waterfall",
+          "unit": "万",
+          "items": [
+            { "label": "改造前年综合损耗", "value": 320, "kind": "total" },
+            { "label": "工程师审单工时释放", "value": -85, "tone": "success" },
+            { "label": "漏项错报赔偿挽回", "value": -65, "tone": "success" },
+            { "label": "一期系统与算力投入", "value": 38, "tone": "warn" },
+            { "label": "改造后年净成本", "value": 0, "kind": "total" }
+          ]
+        },
+        {
+          "title": "离场后持续自运转的数据复利飞轮",
+          "type": "flywheel",
+          "center_title": "准确率持续复利",
+          "center_sub": "越用越懂本厂工艺",
+          "nodes": [
+            { "title": "日常实单预审", "desc": "一线每日高频调用", "highlight": true },
+            { "title": "专家修正留痕", "desc": "零额外负担记录差异" },
+            { "title": "专属评测集扩充", "desc": "沉淀企业私有错题本" },
+            { "title": "季度模型后训练", "desc": "贴合新工艺与新国标" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "分阶段实施排期与演进路径",
+      "subtitle": "网页演示可点击上方 Tab 切换“一期排期”与“长期演进”；导出 PDF 自动完整展开",
+      "tabs": [
+        {
+          "label": "一期 6 周甘特排期（速赢闭环）",
+          "diagram": {
+            "type": "gantt",
+            "title": "一期 6 周交付里程碑与关键路径（W1 - W6）",
+            "periods": ["第1周", "第2周", "第3周", "第4周", "第5周", "第6周"],
+            "tasks": [
+              { "label": "历史样本清洗与口径对齐", "start": 1, "end": 1.8, "owner": "联合组", "milestone": "基线冻结" },
+              { "label": "内网算力主机与安全配置", "start": 1.2, "end": 2.3, "owner": "双方IT" },
+              { "label": "规格书解析与偏离比对引擎", "start": 2, "end": 3.6, "owner": "算法组", "highlight": true, "milestone": "PoC达标≥90%" },
+              { "label": "相似BOM匹配与工作台联调", "start": 3.2, "end": 4.8, "owner": "工程组", "highlight": true },
+              { "label": "一线骨干实单并跑与调优", "start": 4.6, "end": 5.6, "owner": "业务部" },
+              { "label": "正式验收与自运转移交", "start": 5.5, "end": 6.0, "owner": "项目总", "tone": "warn", "milestone": "上线验收" }
+            ]
+          }
+        },
+        {
+          "label": "三阶段长期合作演进轴",
+          "diagram": {
+            "type": "timeline",
+            "events": [
+              { "time": "第一阶段（M1-M2）", "title": "报价前技术规格书初审速赢", "status": "当前切入", "highlight": true, "desc": "打通非标参数拆解与红线预警，实现报价准备提速 85%。" },
+              { "time": "第二阶段（M3-M5）", "title": "定制箱体自动选型与成本精算", "status": "二期规划", "desc": "联动 PLM 历史图纸库与实时原材料价格，辅助生成目标毛利报价区间。" },
+              { "time": "第三阶段（M6+）", "title": "售前承诺到生产排产全链路贯通", "status": "战略远景", "desc": "消除销售技术承诺与车间工艺能力的断层，沉淀企业级工业知识底座。" }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "cooperation": {
+    "provider_title": "我方交付物清单",
+    "provider_items": [
+      "本地化部署的智能初审与报价核验工作台（含完整权限与审计日志）",
+      "基于客户历史数据构建的专属评测基准集（≥200 条黄金测试集）",
+      "一线技术与商务团队实操手册、驻场陪跑及季度模型调优支持"
+    ],
+    "client_title": "客户方配合准备项",
+    "client_items": [
+      "提供 30–50 份典型历史招标规格书、偏离表及对应成交报价单（脱敏）",
+      "指派 1 名资深报价专家每周参与 2 小时规则校准与badcase拍板",
+      "准备内网部署环境及 ERP/PLM 物料主数据只读查询视图"
+    ]
+  },
+  "actions": [
+    { "item": "签署保密协议（NDA）并移交首批 30 份历史样本", "owner": "客户技术副总", "due": "T + 3 天", "status": "待拍板", "tone": "warn" },
+    { "item": "完成现场算力与信创/内网安全分级评估", "owner": "双方 IT 架构师", "due": "T + 5 天", "status": "准备中", "tone": "accent" }
+  ]
+}

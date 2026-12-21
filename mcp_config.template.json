@@ -1,0 +1,72 @@
+{
+  "mcpServers": {
+    "html-showcase": {
+      "command": "python3",
+      "args": [
+        "{{PLUGIN_ROOT}}/bin/html-showcase-mcp"
+      ],
+      "tools": {
+        "list_templates": {
+          "eager": true
+        },
+        "render_html": {
+          "eager": true
+        },
+        "export_asset": {
+          "eager": true
+        },
+        "validate_html": {
+          "eager": true
+        },
+        "audit_html": {
+          "eager": true
+        },
+        "extract_brand_theme": {
+          "eager": true
+        },
+        "doctor": {
+          "eager": true
+        },
+        "plan_deck": {
+          "eager": true
+        },
+        "insert_slide": {
+          "eager": true
+        },
+        "update_slide": {
+          "eager": true
+        },
+        "reorder_slides": {
+          "eager": true
+        },
+        "preview_slide": {
+          "eager": true
+        },
+        "compare_versions": {
+          "eager": true
+        },
+        "save_version": {
+          "eager": true
+        },
+        "list_versions": {
+          "eager": true
+        },
+        "restore_version": {
+          "eager": true
+        },
+        "review_deck": {
+          "eager": true
+        },
+        "duplicate_slide": {
+          "eager": true
+        },
+        "delete_slide": {
+          "eager": true
+        },
+        "split_slide": {
+          "eager": true
+        }
+      }
+    }
+  }
+}

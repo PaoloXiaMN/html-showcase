@@ -1,0 +1,12 @@
+{
+  "title": "季度交付复盘",
+  "goal": "确认下季度交付流程的改进重点",
+  "audience": "经营管理团队",
+  "style": "executive",
+  "duration_sec": 180,
+  "outline": [
+    {"title":"先看交付周期","id":"cycle","metric":{"value":18,"unit":"天","label":"本季度平均交付周期"},"source":"模拟数据，仅供演示","time":"45 秒"},
+    {"title":"从哪里开始改进？","id":"choices","bullets":["梳理交付过程","检查返工原因","确认验收标准"]},
+    {"title":"本次会议需要确认的事项","id":"actions","bullets":["确定试点项目及负责人","约定复盘日期"]}
+  ]
+}

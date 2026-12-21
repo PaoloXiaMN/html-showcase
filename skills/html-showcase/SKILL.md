@@ -1,0 +1,125 @@
+---
+name: html-showcase
+description: 将客户共创方案、16:9 演示胶片、业务体检诊断、实施作战蓝图、决策对比与经营看板渲染为带克制商务动效与现场讲演聚光灯的离线单文件 HTML（内置 20 类矢量图表、客户品牌色定制主题与 Chrome 视觉排版自动门禁），并复用本机 Chrome 导出印刷级 PDF 或高清 PNG。
+---
+
+# HTML Showcase — 咨询级商务演示、20 类自动图表与讲演动效规范
+
+## 1.3 阅读与临时批注
+
+- 现场演讲推荐 start_view 为 slides。另存客户版可设置 start_view 为 mobile 和 include_notes 为 false，窄屏直接连续阅读。V 切换模式，点击百分比还原适宽。
+- 演讲者可按 P 开关画笔、按 Ctrl 或 Cmd + Z 撤销。刷新会清空笔迹。批注仅在放映画面显示，不随导出保存。
+- 复核阅读和放映模式的页码切换、放大阅读、互动题、首页数字与打印效果。
+
+## 1.2 现场检索与客户分享
+
+- 对外发送的演示 HTML 建议用 no_notes 为 true 或 --no-notes，核对 notes_included，演讲者稿单独保留。不要把含备注的源稿、对照报告当客户成品。
+- 告知演讲者按 O、G 或 / 搜索正文或输入 #页码，用 ↑ ↓ 预览，Enter 跳转，Esc 取消。主屏目录也会展示给观众，预览包含完整页面。需要私下看稿时使用 N 打开演讲者视图。
+- 交付前测试搜索、中文输入确认、手机列表、横滑及自测数字键，确认没有误翻页。
+
+## 1.1 投屏排版审阅
+
+- 先看 review_deck 返回的 layout_tips。封面只保留能补充主标题的信息。已提供的文字与数值不擅删，按用户要求决定是否隐藏副标题（show_subtitle）或精简辅助数据（support）。
+- 以完整语义为断行单位。并列卡片的标题、说明与交付物对齐。优先让分号后另起一行，检查末行孤字、拆开的数字单位和英文。必要时在 body、desc 用 JSON 换行符指定断点，wrap 为 off 可关闭自动断句。
+- 独立短流程可开 icons，按实际含义选 tool、chat、flow、org，current 与 forecast 必须有原文依据。风险明确时用 signal 的 green、amber、red，保留文字标签。不要仅凭顺序推断风险。
+- 用 Chrome 预览，检查窄屏列数、深色页对比度、单列自测长句及不同得分。原稿要求保留文字时，去除新增换行后比对原文、数字、备注。示例在 tests/projection-example.json。
+
+## 1.0 版本工作流
+
+- 用 plan_deck 的 audience、goal、duration_sec 指定受众、目标、时长。用 review_deck 检查逐页时间、节奏和待核实依据。
+- 需要保留历史时用 save_version 保存 project_dir、data、label，记下 version_id。list_versions 查询，restore_version 只另存到新文件。快照保留引用路径，原素材应随项目保存。
+- split_slide 按 cut 拆独立列表，duplicate_slide 复制，delete_slide 从新稿移除。保持页面 ID，向 compare_versions 传 report_path 生成并排对照 HTML。报告含备注，供内部审阅。
+- 提取品牌时可给 extract_brand_theme 传 logo，render_html 可复用返回的 brand_kit。
+
+## 一、8 套专业商务模板选型
+
+| 模板名 | 适用场景 | 核心专属模块 |
+| :--- | :--- | :--- |
+| **`client-proposal`** | **对外客户方案 / 商业建议书** | 呈送客户抬头、核心价值承诺、交互式阶段 Tab、20 类图表、**甲乙双方分工双栏卡** |
+| **`slide-deck`** | **16:9 现场演示 PPT / 科技发布会与高层演讲胶片** | `1280×720` 舞台、**`tech-keynote` 微网格光晕科技主题**、**篇章过场页（`layout: "section"`）**、**全幅数据页（`layout: "data-hero"`）**、**带浏览器/毛玻璃壳的实机截图页（`layout: "media-split"` / `media`）**、**逐点揭示（`step_reveal: true`）**、**`B/.` 键黑屏控场**、**`?` 键速查浮层**、**`N` 键双画面预览演讲者控台**、导出原生 16:9 矢量 PDF |
+| **`diagnostic-report`** | **售前业务体检 / 卡点诊断评估报告** | **综合就绪度评分仪**、红/黄/绿严重度卡点与处方清单、雷达图/行业水位对标 |
+| **`roadmap-blueprint`** | **项目立项 / 交付实施作战蓝图** | **Stage-Gate 阶段门禁条**、全宽里程碑甘特图（`gantt`）、风险预案与护栏表 |
+| **`comparison-matrix`** | 多方案选型、供应商评估、路线取舍 | 推荐列高亮对比矩阵、可选雷达对标、各方案收益与核心代价（Trade-offs）卡片 |
+| **`kpi-dashboard`** | 经营月报、现金流与毛利监控看板 | 顶部色彩编码 KPI 卡、多维 SVG 图表网格、数值右对齐明细表、管理层洞察 |
+| **`executive-brief`** | 单页高管简报、项目周报、投资备忘 | 密级角标、TL;DR 核心结论、KPI 条、支持 Tab 与 20 类图表、责任矩阵 |
+| **`freeform`** | 特殊版式自定义 HTML 片段兜底 | 自动继承商务主题、动效聚光灯、打印保护与零外链校验 |
+
+### 5 套商务与科技视觉主题（`theme`）
+- **`tech-keynote`（科技发布会 · 强科技感首选）**：深空碳黑底 + 精密微点阵坐标网格 + 品牌色动态径向聚光光晕 + `1px` 顶部高光毛玻璃卡片 + `--font-mono` 精密数字栈。适合产品发布、AI/数字员工路演、客户高管科技共创。
+- **`consulting-navy`（投行深蓝）**：麦肯锡/投研冷灰白底 + 深蓝微光页眉封面，适合正式商业方案与管理层主题分享。
+- **`editorial`（咨询纸感 · 默认）**：暖白纸感 + 深海青绿强调色，适合深度战略简报与长文档阅读。
+- **`executive-dark`（深海暗色）**：大屏监控与晚间会场投屏看板。
+- **`clean-light`（极简打印白）**：零阴影高反差黑白打印公文风。
+
+---
+
+## 二、演示策划与 20 类可视化组件
+
+- 原始提纲可交给 `plan_deck`。选择 keynote（简洁）、consulting（密集）、storytelling（叙事）、workshop（逐点讨论）或 executive（决策摘要）。保留原意，补证据清单须交由人工核实。根据表达需要选择图表、短句或列表。
+- 在 `render_html` 传 `save_source: true` 保存可编辑源稿。按稳定 ID 用 update_slide、insert_slide、reorder_slides 编辑，compare_versions 比较，preview_slide 预览。参数详见 README。
+- 正式材料禁用未经确认的示例数据。不要改写业务数字来适配版式。审阅门最多 4 个来源、5 项内容、2 行结果说明。超出请先拆页。
+- 可选 `auto_fix: true` 仅适用于演示稿，修改后复核 changes 和续页备注。导出默认检查，ok 为 false 时不能当作交付成功。超过 14,000 像素的长文档优先导出 PDF。
+
+### A. 客户秒懂的 12 类业务逻辑与讲演互动组件（讲价值、讲分工、讲治理、做互动）
+1. **`before-after`（改造前后价值跃迁图）**：支持双卡对照（`before` / `after` / `badge`）或逐维度桥接（`rows: [{dimension, before, gain, after}]`）。
+2. **`swimlane`（人机接力 / 跨部门协同泳道图）**：讲清“上了 AI 后业务员、AI、专家各自干什么、谁拍板”。传 `stages: [...]` + `lanes: [{role, sub, is_ai, cells: [[{title, desc, gate: true}]]}]`。
+3. **`architecture`（分层架构 + 贯通安全护栏图）**：传 `guardrail`（右侧竖向安全柱）+ `layers: [{name, sub, highlight, items}]`。
+4. **`flywheel`（业务数据闭环复利飞轮图）**：讲清“为什么越用越准”。传 `center_title` + `nodes: [{title, desc, highlight}]`。
+5. **`flow`（分阶段流程 / 交付路线图）**：传 `steps: [{phase, title, duration, desc, deliverable}]`（或直接传 `"阶段一（第1周）：标题 — 说明"` 格式的 `bullets` 由引擎自动升级）。
+6. **`quadrant`（2×2 场景切入优先级四象限）**：右上角“速赢首选区”自动高亮 + 焦点呼吸光晕。传 `x_label`, `y_label`, `points: [{label, x, y, note, highlight}]`。
+7. **`gantt`（项目里程碑排期甘特图）**：传 `periods: ["W1".."W6"]` + `tasks: [{label, start, end, owner, milestone, highlight}]`。
+8. **`timeline`（战略演进与里程碑时间轴）**：传 `events: [{time, title, status, desc, highlight}]`。
+9. **`review-slip`（人机接力异常审阅单 UI）**：具象展示 PASS/REJECT/ESCALATE 三态分流、前后数值差异、制度依据引用与批注回流沉淀（`counts`, `item_title`, `before_value`, `after_value`, `evidence`, `rule_backprop`）。
+10. **`checklist`（现场互动 1–9 键实时计分自测表）**：左栏可点击/按键 `1–9` 勾选（`0` 重置），右栏实时计算就绪度得分（带微弹跳反馈）与分档诊断处方（`items: [{title, desc}]`）。
+11. **`span-compare`（管理跨度 / 人机混合编队对比树）**：左右对照传统管理树（如 1→8 人）与 AI 时代混合编队（如 1→5 骨干 + 30 AI 助手），传 `left: {title, count}`、`right: {title, humans, ai_per_human}`。
+12. **`review-gate`（多源汇流「变更审阅门」流程图）**：左侧 2–4 个业务/AI 单元虚线汇流 → 中间标准审阅单（异常高亮行自带左到右扫掠动效）→ 轻推脉动箭头指向右侧正式执行与规则回流闭环，传 `sources`、`gate_title`、`items: [{text, highlight}]`、`outcome_title`、`outcome_lines`。
+
+### B. 量化说服的 8 类财务与诊断数据图（讲 ROI、讲差距、讲趋势）
+13. **`waterfall`（财务 ROI / 成本拆解瀑布图）**：给老板算净收益账最直观！传 `unit: "万"`, `items: [{label: "原年成本", value: 320, kind: "total"}, {label: "审单节省", value: -85, tone: "success"}, ..., {label: "净成本", value: 0, kind: "total"}]`。
+14. **`radar`（多维能力成熟度 / 竞品对标雷达图）**：支持 1–3 条序列叠印对比。传 `axes: [...]`, `series: [{name: "现状基线", values: [...], muted: true}, {name: "方案目标", values: [...]}]`。
+15. **`bullet-target`（麦肯锡子弹图 / 行业基准水位图）**：展示当前指标对比行业水位与承诺目标线。传 `items: [{label, value, target, max}]`。
+16. **`bar`（克制单色阶焦点柱状图）**：极值/重点项自动主色高亮并附占比，支持 `target` 目标虚线（只传含数字列的 `table` 时引擎也会自动补画）。
+17. **`line`（趋势折线图）**：带路径描绘动效、末端呼吸焦点与目标虚线。
+18. **`donut`（结构占比环形图）**：同色系商务色阶 + 虚线对齐图例。
+19. **`funnel`（筛查 / 转化漏斗图）**：自动标注每层环比转化率与累计留存率。
+20. **`progress`（目标达成进度条）**：紧凑里程碑达成度展示。
+
+---
+
+## 三、专业商务动效与现场讲演规范（引擎已自动注入，严禁手写花哨特效）
+
+1. **克制阻尼准则**：全站统一使用 `cubic-bezier(0.22, 1, 0.36, 1)`（`280ms–620ms`），包含区块交错上浮、KPI 金融数字滚动计数、SVG 柱体生长、折线路径描绘与流向虚线。**严禁在 `freeform` 或 `extra_css` 中编写旋转、弹跳、闪烁等廉价动画。**
+   - **舞台字号与自适应填充**：演示胶片已内置上调后的字号体系（封面 52px / 页标题 33px / 全幅数据主指标 142px / 深色金句 34px），并按每页内容密度自动分档放大内容区（最高 1.22×），避免文字在 16:9 舞台上显得小而空；密集页自动降档保护门禁。**不要再用 `extra_css` 手动放大字号或改 `--stage-zoom`，会自动破坏分档与溢出保护。**
+2. **现场讲演交互能力（可提示用户使用）**：
+   - **点击聚光灯（Click-to-Spotlight）**：演示时点击任意卡片、流程节点、泳道块或架构层，该模块自动高亮微抬、其余模块柔和降暗，引导客户视线；按 `Esc` 或再点一次恢复。
+   - **交互式阶段切换（`tabs`）**：在章节中传入 `tabs: [{label: "一期速赢", diagram: ...}, {label: "二期扩展", diagram: ...}]`，现场点击平滑切换，打印 PDF 时自动展开全部标签页不丢内容。
+   - **胶片快捷键**：`←/→/Space` 推进步骤与翻页（自动触发当页图表动效）、`N` **独立双预览演讲者控台**、`O/G` 幻灯片目录快跳、`B` 或翻页笔 `.` **一键黑屏控场**、`L` 红色激光笔、`R` 重播当页动效、`F` 全屏、`?` 快捷键速查浮层、`1–9` 互动自测勾选（`0` 重置）、点击计时器暂停/双击归零。
+   - **逐点揭示（`step_reveal: true`）**：在顶层或单页设 `step_reveal: true`（可选 `step_initial: 1`），现场按 `→/Space` 逐块亮出卡片、流程节点或支撑数据，保持演讲悬念；静态导出 PDF/PNG 与门禁巡检时自动 100% 展开绝不漏打。
+   - **篇章过场页（`layout: "section"`）**：长场演讲切换篇章时使用，传 `section_num: "01"`、`eyebrow`、`title`、`subtitle`；引擎自动生成大号几何序号水印，并自动串联全场所有 `section` 页生成底部篇章高亮进度条。
+   - **产品实机截图/架构展示框（`layout: "media-split"` 或 `media` 字段）**：传 `media: {src, caption, frame: "browser" | "glass" | "plain", url_bar: "GrapHub · Enterprise Workspace", badge: "数据不出域"}`，可配 `cards` / `bullets` 自动组左右分栏（`media_position: "right" | "left"`），也可单独全幅展示；本地图片自动转 base64。
+   - **独立演讲者控台（Presenter View）**：按 `N` 在单独窗口打开，并排显示**当前页投屏画面**（悬停远程指激光、点击远程聚光）与**下一页画面缩略预览**，含逐点揭示步骤角标、要点、备注、建议时长与实际用时偏差、墙钟计时器、黑屏控场按钮与全场议程快跳（`postMessage` + `BroadcastChannel` 双通道同步）。
+   - **全幅数据页（`layout: "data-hero"`）**：一场演讲里至少安排一页作为视觉锤——只讲一个数字。传 `metric: {value, unit, label, delta, tone}` + `claim`（断言金句）+ `support: [{value, label, note}]` + `source`（数据口径），可选 `kicker`（引导句）、`light: true`（浅色变体，白天会场/印刷）、`watermark`。引擎自动生成低对比大号水印数字、超大 KPI 计数动效、支撑指标条与页脚口径；别名 `full-data` / `hero-metric`。**严禁在此页堆图表或长段落**，一页一个数字。
+   - **可配置讲演计时（顶层 `duration`）**：传 `"3 分钟"` / `"45 分钟"` 等设定全场目标，计时器超时预警与演讲者视图「全场目标」同步生效；缺省自动汇总各页 `time`。各页 `time` 支持「秒 / 分钟 / 小时」，讲者视图按本页建议时长计算超时偏差。
+3. **3 分钟视觉锤精选 Demo（`examples/visual-hammer-reel.json`）**：做开场 / 试讲 / 能力展示时优先复用这份样例——从 21 页旗舰主题演讲抽出 6 页（封面 → `17%` 全幅数据 → 人机接力泳道 → ROI 瀑布 → 深色顿挫金句 → 二维码尾页），每页重写断言与讲者备注，无需前文即可独立开讲。编排纪律：**一页一个视觉锤，张弛交替，别把长场内容压缩进短场**。
+4. **静态导出零残影、零控件保护**：通过 `export_asset` 导出 PDF / PNG 时，引擎自动识别无头模式与 `?export=1`，跳过动画直达 100% 终态，并隐藏浮动导航条、激光笔、目录弹层与现场提示文字，确保外发图片与 PDF 只有交付内容。
+
+---
+
+## 四、客户品牌色定制、封面 Logo 与 Chrome 视觉排版自动门禁
+
+1. **客户品牌色一键提取（`extract_brand_theme` / CLI `brand`）**：
+   - 支持直接传入客户 Logo / PPT 截图（PNG/JPG/SVG）、客户官网 URL 或单个主品牌色（如 `#006B54`），自动合成满足 WCAG AA 对比度的全套 20 项 CSS Token、深色封面背景、专属 6 色图表色阶与 `DESIGN.md` 规范。
+   - 在 `render_html` 的 `brand_theme` 参数、JSON 顶层 `brand_theme` 字段，或 CLI `--brand-color` / `--brand-file` 中传入即可生效。
+2. **封面 Logo 位**：演示胶片传 `logo` / `cover_logo`，文档模板传 `logo` / `client_logo`；本地图片路径在渲染时自动内联为 base64（深色封面建议用反白版），不破坏离线单文件。数据口径脚注用 `source` 字段。
+3. **Chrome 视觉溢出与排版自动门禁（`audit_html` / CLI `audit`）**：
+   - 交付外发 PDF 前务必运行 `audit_html`（或 `render --audit`）。引擎在 Chrome Headless 中逐页实测 DOM：自动拦截 16:9 纵向/横向溢出裁切、裂图、标题孤字换行（1–2 字尾行）、单页字数过载（>380 字）、逐页等效字号偏小（<12.5px 警告、<11px 报错）及 SVG 文字渲染字号异常，并给出 0–100 质量评分。
+4. **环境自检与离线校验**：`doctor` 会真实启动一次无头 Chrome（受限环境自动 `--no-sandbox` 回退），只报"浏览器存在"不算通过；零外链校验已覆盖 `<img>`、`<source>` 与 CSS `url()`，外链图片会被拦截。
+
+---
+
+## 五、交付物命名规则（硬规则 · v0.7.1 起）
+
+1. **一律带制作日期**：之后所有产出文件名都加 `YYYY-MM-DD ` 前缀，例如 `2026-12-20 当团队里来了数字员工-上海客户专题分享.html`、同源 `.pdf` / `.png`、内容源 JSON、品牌主题 JSON 与 `DESIGN.md`。日期取**制作当天**（本机本地时间），**不是**分享 / 活动 / 交付日期。
+2. **内容里的日期不算数**：封面 tag、页脚、章节日期属于内容口径，不能替代文件名日期。
+3. **默认自动生效**：CLI `render -o` / `export -o`（含 `-o` 缺省时按输入名默认导出的 PDF/PNG）与 MCP `render_html` / `export_asset` 默认补日期；文件名已含 `YYYY-MM-DD` 或 `YYYYMMDD` 时不重复添加（幂等）。仅需重渲染覆盖既有文件时用 CLI `--no-date-stamp` 或 MCP `no_date_stamp: true`。
+4. **同源一致**：HTML 与其 PDF/PNG、内容源 JSON 用同一日期前缀，按制作批次归档与回溯版本；手工命名同样遵守此规则。

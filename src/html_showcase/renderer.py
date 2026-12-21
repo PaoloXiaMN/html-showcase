@@ -1,0 +1,229 @@
+"""Self-contained single-file HTML builder with Executive Motion Engine & static validator."""
+
+import base64
+import html
+import mimetypes
+import re
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from .motion import build_motion_css, build_motion_js
+from .templates import TEMPLATE_REGISTRY
+from .templates.schemas import validate_input
+from .themes import THEMES, build_base_css
+
+LARGE_IMAGE_WARN_BYTES = int(1.5 * 1024 * 1024)
+LARGE_HTML_WARN_BYTES = 8 * 1024 * 1024
+
+EXTERNAL_ASSET_RE = re.compile(
+    r"""(?:
+        <(?:script|img|source|iframe|video|audio|embed|track)\b[^>]+(?:src|srcset|poster)\s*=\s*["'](?:https?:)?//
+      | <image\b[^>]+(?:xlink:)?href\s*=\s*["'](?:https?:)?//
+      | <link\b[^>]+href\s*=\s*["'](?:https?:)?//
+      | <object\b[^>]+data\s*=\s*["'](?:https?:)?//
+      | @import\s+(?:url\()?["'](?:https?:)?//
+      | url\(\s*["']?(?:https?:)?//
+    )""",
+    re.IGNORECASE | re.VERBOSE,
+)
+LOCAL_IMG_RE = re.compile(r"""(<img\b[^>]*?\bsrc\s*=\s*)(["'])([^"']+)\2""", re.IGNORECASE)
+LOCAL_SVG_IMG_RE = re.compile(
+    r"""(<image\b[^>]*?\b(?:xlink:)?href\s*=\s*)(["'])([^"']+)\2""",
+    re.IGNORECASE,
+)
+LOCAL_CSS_URL_RE = re.compile(r"""(url\(\s*)(["']?)([^)"']+)\2(\s*\))""", re.IGNORECASE)
+CLOSE_STYLE_RE = re.compile(r"</\s*style", re.IGNORECASE)
+
+
+def embed_local_images(html_text: str, base_dir: Optional[str] = None) -> Dict[str, Any]:
+    embedded = 0
+    warnings: List[str] = []
+    root = Path(base_dir) if base_dir else Path.cwd()
+
+    def _to_data_uri(src: str) -> Optional[str]:
+        nonlocal embedded
+        cleaned = src.strip()
+        lower = cleaned.lower()
+        if not cleaned or lower.startswith(("data:", "http://", "https://", "//", "#", "about:", "blob:")):
+            return None
+        p = Path(cleaned)
+        if not p.is_absolute():
+            p = (root / p).resolve()
+        try:
+            exists = p.exists() and p.is_file()
+        except OSError:
+            exists = False
+        if not exists:
+            warnings.append(f"本地图片未找到，未内联：{src}")
+            return None
+        raw = p.read_bytes()
+        if len(raw) > LARGE_IMAGE_WARN_BYTES:
+            mb = len(raw) / (1024 * 1024)
+            warnings.append(
+                f"内联图片体积较大（{p.name}: {mb:.1f} MB > 1.5 MB），建议压缩后再嵌入以避免单文件 HTML 过大。"
+            )
+        mime, _ = mimetypes.guess_type(str(p))
+        mime = mime or "application/octet-stream"
+        b64 = base64.b64encode(raw).decode("ascii")
+        embedded += 1
+        return f"data:{mime};base64,{b64}"
+
+    def _replace_attr(match: re.Match) -> str:
+        prefix, quote, src = match.group(1), match.group(2), match.group(3)
+        data_uri = _to_data_uri(src)
+        return f"{prefix}{quote}{data_uri}{quote}" if data_uri else match.group(0)
+
+    def _replace_css_url(match: re.Match) -> str:
+        prefix, quote, src, suffix = match.group(1), match.group(2), match.group(3), match.group(4)
+        data_uri = _to_data_uri(src)
+        if not data_uri:
+            return match.group(0)
+        q = quote or '"'
+        return f"{prefix}{q}{data_uri}{q}{suffix}"
+
+    result = LOCAL_IMG_RE.sub(_replace_attr, html_text)
+    result = LOCAL_SVG_IMG_RE.sub(_replace_attr, result)
+    result = LOCAL_CSS_URL_RE.sub(_replace_css_url, result)
+    return {"html": result, "embedded_count": embedded, "warnings": warnings}
+
+
+def validate_html(html_text: str) -> Dict[str, Any]:
+    errors: List[str] = []
+    warnings: List[str] = []
+
+    if not html_text or not html_text.strip():
+        errors.append("HTML 内容为空。")
+        return {"ok": False, "errors": errors, "warnings": warnings}
+
+    cdn_matches = EXTERNAL_ASSET_RE.findall(html_text)
+    if cdn_matches:
+        errors.append(
+            f"检测到 {len(cdn_matches)} 处外部资源引用（脚本/样式/图片/字体，可能导致离线或内网打开白屏、裂图），"
+            "请改为本地图片（渲染时自动内联 base64）、内联样式或 SVG。"
+        )
+
+    if "<title>" not in html_text.lower():
+        warnings.append("缺少 <title> 标签。")
+    if "<body" not in html_text.lower():
+        errors.append("缺少 <body> 标签。")
+
+    return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings}
+
+
+def _sanitize_extra_css(raw_css: Any) -> str:
+    if not raw_css:
+        return ""
+    return CLOSE_STYLE_RE.sub(r"<\\/style", str(raw_css))
+
+
+def render_document(
+    template: str,
+    data: Dict[str, Any],
+    theme: str = "editorial",
+    output_path: Optional[str] = None,
+    embed_images: bool = True,
+    base_dir: Optional[str] = None,
+    theme_overrides: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    if template not in TEMPLATE_REGISTRY:
+        raise ValueError(
+            f"未知模板 '{template}'，可用模板：{', '.join(TEMPLATE_REGISTRY.keys())}"
+        )
+    if theme not in THEMES:
+        raise ValueError(f"未知主题 '{theme}'，可用主题：{', '.join(THEMES.keys())}")
+
+    validate_input(data, TEMPLATE_REGISTRY[template]["schema"])
+    effective_overrides = theme_overrides or data.get("brand_theme") or data.get("theme_overrides")
+    render_data = data
+    if effective_overrides:
+        # Single source of truth: every template renderer resolves the theme from
+        # data["brand_theme"], so force the winning overrides into that field.
+        render_data = dict(data)
+        render_data["brand_theme"] = effective_overrides
+        render_data.pop("theme_overrides", None)
+
+    is_deck = template == "slide-deck"
+    entry = TEMPLATE_REGISTRY[template]
+    body_html = entry["renderer"](render_data, theme)
+    base_css = build_base_css(theme, is_slide_deck=is_deck, theme_overrides=effective_overrides)
+    motion_css = build_motion_css()
+    motion_js = build_motion_js()
+    extra_css = _sanitize_extra_css(data.get("extra_css"))
+    page_title = html.escape(str(data.get("title") or entry["title"]))
+    layout_attr = ' data-layout="slide-deck"' if is_deck else ' data-layout="document"'
+
+    height_probe_js = (
+        ""
+        if is_deck
+        else """<script>
+(function(){
+  function m(){
+    var h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+    document.documentElement.setAttribute('data-doc-height', String(h));
+  }
+  m(); window.addEventListener('load', m);
+})();
+</script>"""
+    )
+
+    full_html = f"""<!DOCTYPE html>
+<html lang="zh-CN"{layout_attr}>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{page_title}</title>
+<style>
+{base_css}
+{motion_css}
+{extra_css}
+</style>
+</head>
+<body>
+{body_html}
+{motion_js}
+{height_probe_js}
+</body>
+</html>
+"""
+
+    img_warnings: List[str] = []
+    embedded_images = 0
+    if embed_images:
+        img_res = embed_local_images(full_html, base_dir=base_dir)
+        full_html = img_res["html"]
+        embedded_images = img_res["embedded_count"]
+        img_warnings = img_res["warnings"]
+
+    validation = validate_html(full_html)
+    for warning in img_warnings:
+        if warning.startswith("本地图片未找到"):
+            validation["errors"].append(warning)
+            validation["ok"] = False
+        else:
+            validation["warnings"].append(warning)
+
+    html_bytes = len(full_html.encode("utf-8"))
+    if html_bytes > LARGE_HTML_WARN_BYTES:
+        mb = html_bytes / (1024 * 1024)
+        validation["warnings"].append(
+            f"生成的单文件 HTML 体积较大（{mb:.1f} MB > 8 MB），建议压缩内联图片以提升打开速度。"
+        )
+
+    written_path = None
+    if output_path:
+        out = Path(output_path).expanduser().resolve()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(full_html, encoding="utf-8")
+        written_path = str(out)
+
+    return {
+        "ok": validation["ok"],
+        "template": template,
+        "theme": theme,
+        "output_path": written_path,
+        "bytes": html_bytes,
+        "embedded_images": embedded_images,
+        "errors": validation["errors"],
+        "warnings": validation["warnings"],
+        "html": full_html if not output_path else None,
+    }
