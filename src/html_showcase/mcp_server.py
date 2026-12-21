@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, Optional
 
 from . import __version__
+from .projects import OPS, project, tools as project_tools
 from .charts import SUPPORTED_CHART_TYPES
 from .exporter import (
     VIEWPORT_PRESETS,
@@ -195,6 +196,7 @@ TOOLS = [
 ]
 
 
+TOOLS.extend(project_tools())
 for tool in TOOLS:
     props = tool["inputSchema"]["properties"]
     if tool["name"] in ("render_html", "export_asset"):
@@ -218,6 +220,8 @@ TOOLS.extend({"name": key, "description": value[0], "inputSchema": operation_sch
 
 
 def _call_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
+    if name in OPS:
+        return project(name,args)
     if name == "preview_designs":
         path = args["output_path"]
         if not args.get("no_date_stamp"):

@@ -6,7 +6,9 @@
         "{{PLUGIN_ROOT}}/bin/html-showcase-mcp"
       ],
       "tools": {
-        "preview_designs": { "eager": true },
+        "preview_designs": {
+          "eager": true
+        },
         "list_templates": {
           "eager": true
         },
@@ -65,6 +67,42 @@
           "eager": true
         },
         "split_slide": {
+          "eager": true
+        },
+        "start_project": {
+          "eager": true
+        },
+        "interview_brief": {
+          "eager": true
+        },
+        "update_brief": {
+          "eager": true
+        },
+        "suggest_narrative": {
+          "eager": true
+        },
+        "create_storyboard": {
+          "eager": true
+        },
+        "propose_design": {
+          "eager": true
+        },
+        "approve_stage": {
+          "eager": true
+        },
+        "lock_content": {
+          "eager": true
+        },
+        "verify_changes": {
+          "eager": true
+        },
+        "review_project": {
+          "eager": true
+        },
+        "resume_project": {
+          "eager": true
+        },
+        "deliver_project": {
           "eager": true
         }
       }

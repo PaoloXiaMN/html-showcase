@@ -7,6 +7,9 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .projects import OPS, project
+from .guide import guide
+from .advisor import MODES
 from .studio import DEFAULTS, preview_designs
 from .designs import DESIGNS
 from .exporter import VIEWPORT_PRESETS, audit_html, chrome_launch_diagnostics, extract_brand_theme, find_chrome
@@ -34,6 +37,17 @@ def cmd_templates(args: argparse.Namespace) -> int:
         },
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_project(args):
+    params = {} if not args.data else (json.load(sys.stdin) if args.data=="-" else read_json(args.data))
+    if args.deck:
+        params["data"] = read_json(args.deck)
+        params.setdefault("base_dir", str(Path(args.deck).expanduser().resolve().parent))
+    params["project_dir"] = args.project_dir
+    result = project(args.operation, params)
+    print(json.dumps(result,ensure_ascii=False,indent=2))
     return 0
 
 
@@ -211,6 +225,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(dest="command", required=True)
 
+    guided = sub.add_parser("guide", help="Interactive presentation interview and resumable delivery")
+    guided.add_argument("project_dir")
+    guided.add_argument("--mode", choices=MODES, default="consultant")
+    guided.add_argument("--deck",help="Import an existing slide deck into a new project")
+    guided.set_defaults(func=guide)
+    projects = sub.add_parser("project", help="Guided presentation project")
+    projects.add_argument("operation", choices=list(OPS))
+    projects.add_argument("project_dir")
+    projects.add_argument("-d","--data",help="JSON arguments or - for stdin")
+    projects.add_argument("--deck",help="Existing slide-deck JSON")
+    projects.set_defaults(func=cmd_project)
     p_tpl = sub.add_parser("templates", help="List available templates and themes")
     p_tpl.add_argument("--schema", action="store_true", help="Include full JSON schemas")
     p_tpl.set_defaults(func=cmd_templates)

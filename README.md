@@ -1,12 +1,24 @@
 # HTML Showcase
 
-**简体中文** · [English](README.en.md) · [v1.4.0 更新说明](docs/v1.4.0.md) · [Apache 2.0](LICENSE)
+**简体中文** · [English](README.en.md) · [v1.5.0 更新说明](docs/v1.5.0.md) · [Apache 2.0](LICENSE)
 
 用 Python 或 AI 助手把 JSON 生成可离线打开的 HTML 演示文稿、提案和报告。演讲时在幻灯片上画重点，结束后把同一份文件切换到连续阅读模式。需要打印或插图时，可另存为 PDF 或 PNG。
 
 ![虚构的社区换书活动示例。100 本书中有 38 本推理小说，右侧列出次日陈列建议。](assets/preview.jpg)
 
 *由[换书活动示例](examples/quickstart.json)生成的第 2 页。数据为虚构，可自行修改。*
+
+## v1.5.0 演示设计顾问
+
+[问答与项目流程指南](docs/v1.5.0.md) · [上一版说明](docs/v1.4.0.md)
+
+在助手里说「用顾问模式帮我做一场客户演讲，先问清需求，再确认大纲、设计和成品」。或在项目根目录运行以下命令，按提示试做，退出后可用同一目录继续。
+
+```sh
+python3 bin/html-showcase guide ./night-project --deck examples/studio.json
+```
+
+支持快速、顾问、设计和自主模式。保留原稿时可锁定文字、数据、顺序和讲稿。客户包和内部包分开保存。
 
 ## v1.4.0 视觉设计工作室
 

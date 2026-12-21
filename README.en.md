@@ -1,12 +1,22 @@
 # HTML Showcase
 
-[简体中文](README.md) · **English** · [v1.4.0 release notes](docs/v1.4.0.md) · [Apache 2.0](LICENSE)
+[简体中文](README.md) · **English** · [v1.5.0 project guide](docs/v1.5.0.md) · [Apache 2.0](LICENSE)
 
 Turn JSON into offline HTML presentations, proposals, and reports with Python or an AI assistant. Draw on a slide during a talk, then switch the same file to continuous reading. Export a PDF for print or a single slide as a PNG.
 
 ![A fictional book swap. Mysteries account for 38 of 100 books, with display ideas for Sunday on the right.](assets/preview.jpg)
 
 *Slide 2 of the [book swap example](examples/quickstart.json). All data is fictional.*
+
+## v1.5.0 Presentation Design Copilot
+
+Start a guided project with the fictional sample. Run the same command again to resume.
+
+```sh
+python3 bin/html-showcase guide ./night-project --deck examples/studio.json
+```
+
+The terminal interview is in Chinese. Host assistants can interview in your language. Choose consultant, design, quick or autonomous mode. Review the storyboard, compare up to five representative slides across three designs, lock fields and export separate speaker and audience archives. The local checks flag missing evidence but do not verify external facts. [Project guide in Chinese](docs/v1.5.0.md) · [Previous release](docs/v1.4.0.md)
 
 ## Visual Design Studio in v1.4.0
 

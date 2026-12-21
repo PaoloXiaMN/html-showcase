@@ -1,9 +1,21 @@
 ---
 name: html-showcase
-description: 将客户共创方案、16:9 演示胶片、业务体检诊断、实施作战蓝图、决策对比与经营看板渲染为带克制商务动效与现场讲演聚光灯的离线单文件 HTML（内置 20 类矢量图表、客户品牌色定制主题与 Chrome 视觉排版自动门禁），并复用本机 Chrome 导出印刷级 PDF 或高清 PNG。
+description: 演示制作、问答式需求访谈、分镜策划、设计提案、内容锁定和分版交付。将客户共创方案、16:9 演示胶片、业务体检诊断、实施作战蓝图、决策对比与经营看板渲染为带克制商务动效与现场讲演聚光灯的离线单文件 HTML（内置 20 类矢量图表、客户品牌色定制主题与 Chrome 视觉排版自动门禁），并复用本机 Chrome 导出印刷级 PDF 或高清 PNG。
 ---
 
 # HTML Showcase — 咨询级商务演示、20 类自动图表与讲演动效规范
+
+## 1.5 演示设计顾问
+
+用户要制作演示时优先用项目流程，已有明确的直接渲染、导出或局部修改指令可沿用原工具。用用户的语言自然对话，工具参数由助手填写。不要让用户写 JSON。
+
+1. 从对话和已授权材料提取已知信息。已有项目用 resume_project，新项目用 start_project，传独立空目录 project_dir、title、brief 和可选 data、base_dir。brief 字段包括 goal、audience、minutes、editing、materials、boundary、visual、outputs。评估文件里已有的结论、来源、缺口和保密边界，不编造事实。用户只要美化时用 design，赶时间用 quick，明确全权委托时用 autonomous，其他用 consultant。
+2. 用 interview_brief 取得问题，与上下文比对，已知项直接 update_brief。每轮最多问三个，给出选项、推荐及简短理由。允许直接回答、跳过或返回。update_brief 的 brief 保存答案，skip 为跳过的字段名数组，defaults 为 true 接受余下推荐。用户说全程由你决定时用 mode=autonomous，不再重复提问。只接受当前推荐不代表确认后续阶段。
+3. 用 suggest_narrative 选择叙事。根据资料起草逐页论点、素材、来源、版式理由 rationale、讲稿 notes、过渡 transition 和时长，用 create_storyboard 的 outline 或 data 保存。顾问模式展示任务书和分镜，等用户确认后调用 approve_stage，stage 为 outline。不要代替用户确认。
+4. 用 propose_design 提供三个不同的 designs，解释各自适用场景，展示 options.html。用户选择后再调用同一工具，传 design 和可选 design_map（如 cover、section、content、data-hero、closing），展示 design.html。顾问与设计模式确认后记录 design。设计模式保持文字和数字不变。
+5. 修改前用 lock_content 保留用户指定的完整锁列表。verify_changes 先预检候选 data，说明变化与冲突，不能自行解锁。未违反要求时用 apply=true 保存，再检查确认状态。只修改请求涉及的部分。
+6. 以内容编辑、视觉设计、数据审核、演讲教练四个视角审阅。核对原始材料、数字、逻辑、投屏排版和演讲节奏。review_project 用 comments 记录真实意见和未核实项，audit=true 检查浏览器排版。给出完整预览和待办，顾问及设计模式确认后记录 final。
+7. deliver_project 生成分开的客户包和内部包。核对保密边界，区分收件人，不代发。快速模式沿用原资料，跳过强制确认；自主模式主动策划、选风格并完成审阅。交付路径按工具实际返回值报告。
 
 ## 1.4 视觉方案与总览
 

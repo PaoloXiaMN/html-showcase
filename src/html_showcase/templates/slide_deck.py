@@ -579,4 +579,14 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
     # Escape closing tags so embedded presenter HTML stays safely inside the outer <script>.
     presenter_html_json = _json.dumps(PRESENTER_VIEW_HTML, ensure_ascii=False).replace("</", "<\\/")
 
+    if data.get("design_map"):
+        for index, slide in enumerate(all_slides):
+            layout = slide.get("layout", "content")
+            if layout in _SEC_DIV_LAYOUTS:
+                layout = "section"
+            if layout in ("hero-metric","full-data"):
+                layout = "data-hero"
+            name = data["design_map"].get(layout, data.get("design"))
+            if name:
+                slide_els[index] = slide_els[index].replace('<section ', f'<section data-design="{_esc(name)}" ', 1)
     return render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_json, target_sec, total, data.get("start_view", "slides"))

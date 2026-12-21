@@ -74,7 +74,7 @@ def sample(data):
     return dict(data, slides=[slides[i] for i in chosen], include_notes=False, start_view="slides"), pages
 
 
-def preview_designs(data, output_path, designs=None, base_dir=None, gallery=False):
+def preview_designs(data, output_path, designs=None, base_dir=None, gallery=False, five=False):
     from .decks import normalize
     from .renderer import render_document
 
@@ -85,6 +85,23 @@ def preview_designs(data, output_path, designs=None, base_dir=None, gallery=Fals
     if out.suffix.lower() != ".html" or ".showcase" in out.parts:
         raise ValueError("请指定历史版本目录外的 .html 文件")
     deck, pages = sample(normalize(data))
+    if five:
+        original = normalize(data)
+        source = original["slides"]
+        offset = int(not original.get("omit_cover") and source[0].get("layout") != "cover")
+        picks = []
+        for key in ("cover","section","data-hero","chart","closing"):
+            if key == "cover" and offset:
+                continue
+            for i,slide in enumerate(source):
+                if i not in picks and (slide.get("layout")==key or
+                        key=="chart" and (slide.get("chart") or slide.get("table") or slide.get("diagram"))):
+                    picks.append(i)
+                    break
+        picks.extend(i for i in range(len(source)) if i not in picks)
+        picks = sorted(picks[:5-offset])
+        pages = ([1] if offset else []) + [i+offset+1 for i in picks]
+        deck["slides"] = [source[i] for i in picks]
     entries = []
     for name in names:
         label, theme, use = DESIGNS[name]

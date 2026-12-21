@@ -141,3 +141,20 @@ def design_css(name):
         pair += ".studio-pair>:first-child{order:1}"
     return (pair + ".slide:has(.cover-center)::before{display:none}\n"
             ".slide .cover-title{overflow-wrap:anywhere}\n" + _RULES[name])
+
+
+def mixed_css(data):
+    """Scope the built-in selectors to a single composition per slide."""
+    import re
+    names = list(data["design_map"].values()) + [data.get("design")]
+    styles = []
+    for name in dict.fromkeys(names):
+        if not name:
+            continue
+        css = design_css(name)
+        scope = f'[data-design="{name}"]'
+        css = re.sub(r'(?m)(^|,)(\.(?:slide|data-hero|slide-section)(?![\w-]))',
+                     lambda m: m[1]+m[2]+scope, css)
+        css = css.replace(".studio-pair", scope+" .studio-pair")
+        styles.append(css)
+    return "\n".join(styles)
