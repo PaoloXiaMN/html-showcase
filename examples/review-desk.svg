@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" width="960" height="610">
+<rect width="960" height="610" rx="18" fill="#e9eff7"/>
+<path d="M0 18Q0 0 18 0H942Q960 0 960 18V74H0Z" fill="#0b213e"/>
+<g font-family="PingFang SC,Microsoft YaHei,sans-serif" fill="#132c4b">
+<path d="M28 24H42V50H28ZM48 16H62V50H48Z" fill="#63e4ed"/>
+<g font-size="24" fill="white"><text x="82" y="46" font-weight="700">合同复核</text><text x="245" y="46">采购协议　 /　 CT-0248</text><text x="793" y="46" fill="#89e2ee">演示数据</text></g>
+<rect x="24" y="98" width="535" height="487" rx="9" fill="white"/>
+<rect x="583" y="98" width="351" height="487" rx="9" fill="white"/>
+<g font-size="23">
+<text x="60" y="150" fill="#496681">原始文件　/　第 3 页</text>
+<text x="60" y="210" font-size="29" font-weight="700">第七条　结算与支付</text>
+<text x="60" y="275">7.1　双方应按约定完成验收。</text>
+<rect x="60" y="302" width="417" height="47" rx="5" fill="#ffedbf"/>
+<text x="72" y="334">7.2　验收后 90 天内付款。</text>
+<text x="60" y="404">7.3　结算币种为人民币。</text>
+<path d="M60 468H472M60 502H503M60 536H390" stroke="#e9eff7" stroke-width="12"/>
+<text x="608" y="150" fill="#496681">对照模板 V3</text>
+<text x="608" y="206" font-size="25" font-weight="600">验收后 30 天内付款</text>
+<path d="M608 252H904" stroke="#d3deec" stroke-width="2"/>
+<text x="608" y="305" fill="#496681">差异提示</text>
+<text x="609" y="361" fill="#af5909" font-size="34" font-weight="700">+ 60 天</text>
+<text x="608" y="429">待核对例外授权</text>
+<rect x="608" y="485" width="298" height="72" rx="8" fill="#154fc3"/>
+<text x="636" y="531" fill="white" font-size="25">请采购补充依据</text>
+</g></g></svg>

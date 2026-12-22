@@ -1,12 +1,16 @@
 # HTML Showcase
 
-[简体中文](README.md) · **English** · [v1.7.0 project guide](docs/v1.7.0.md) · [Apache 2.0](LICENSE)
+[简体中文](README.md) · **English** · [v1.8.0 project guide](docs/v1.8.0.md) · [Apache 2.0](LICENSE)
 
 Turn JSON into offline HTML presentations, proposals, and reports with Python or an AI assistant. Draw on a slide during a talk, then switch the same file to continuous reading. Export a PDF for print or a single slide as a PNG.
 
 ![A fictional book swap. Mysteries account for 38 of 100 books, with display ideas for Sunday on the right.](assets/preview.jpg)
 
 *Slide 2 of the [book swap example](examples/quickstart.json). All data is fictional.*
+
+## v1.8.0 Interactive architecture and product demos
+
+Follow the [walkthrough guide](docs/v1.8.0.md) for the [fictional proposal](examples/enterprise-ai.json). Select workflow steps on slide 5, trace the architecture on slide 6 and zoom into hotspots on slide 8. Static exports show every explanation.
 
 ## v1.7.0 Business presentations
 
@@ -36,7 +40,7 @@ The terminal interview is in Chinese. Host assistants can interview in your lang
 
 ## Visual Design Studio in v1.4.0
 
-[Browse 10 designs and 30 slides](docs/gallery/README.md) · [Download the interactive gallery](https://github.com/PaoloXiaMN/html-showcase/releases/download/v1.4.0/HTML-Showcase-Gallery.html) · [Sample input](examples/studio.json)
+[Browse 15 designs and 45 slides](docs/gallery/README.md) · [Download the interactive gallery](https://github.com/PaoloXiaMN/html-showcase/releases/download/v1.4.0/HTML-Showcase-Gallery.html) · [Sample input](examples/studio.json)
 
 Try a few layouts with the same content before rendering the entire deck. From the project root, run these commands.
 
@@ -50,7 +54,7 @@ python3 bin/html-showcase gallery -d examples/studio.json -o gallery.html --no-d
 1. Open `preview.html` to compare three directions. Click to enlarge, then copy the selected `--design` flag into the render command. Choose your own set with `--designs swiss-grid warm-human ai-future`.
 2. Open `talk.html` and press **T** for a searchable thumbnail grid. Click a slide to jump or press Esc to return. The audience can see the grid, including unrevealed steps.
 3. Use `review` to spot runs of three or more similar layouts and pages with high content density. These are structural estimates. Use `audit` to check rendered overflow.
-4. Open `gallery.html` to compare all ten designs. Previews sample up to three pages, favoring a cover, evidence and an argument. Notes are excluded. Keep any sensitive visible content private.
+4. Open `gallery.html` to compare all 15 designs. Previews sample up to three pages, favoring a cover, evidence and an argument. Notes are excluded. Keep any sensitive visible content private.
 
 `--design` sets the composition. Override the suggested palette with `--theme`. The JSON field `design` is independent of the narrative `style` field. Existing decks keep their layout by default. Regenerate and merge your MCP config with `init-mcp` to use `preview_designs`, `render_html` and `review_deck`.
 

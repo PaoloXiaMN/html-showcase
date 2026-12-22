@@ -118,7 +118,10 @@ def compose(s, idx, active, page, confidentiality):
     value = metric(s, items)
     number = f'<div class="biz-num">{esc(value)}</div>' if value is not None else ""
     detail = f'<div>{number}{copy}</div>'
-    if layout in ("hero-stage","thesis"):
+    if s.get("walkthrough"):
+        from .walkthrough import render
+        body = render(s,items)
+    elif layout in ("hero-stage","thesis"):
         head = ""
         body = f'<div>{tag}{title}{copy}</div>' + (sculpture() if layout=="hero-stage" else "")
     elif layout=="impact":

@@ -60,7 +60,7 @@ def needs_source(slide):
     if str(slide.get("source") or "").strip():
         return False
     fields = ("title", "lead", "subtitle", "claim", "bullets", "cards", "callout", "hero_quote", "table")
-    return any(slide.get(k) for k in ("metric", "metrics", "chart", "diagram")) or any(
+    return slide.get("layout") in ("impact","comparison","insight") or any(slide.get(k) for k in ("metric", "metrics", "chart", "diagram")) or any(
         re.search(r"\d", str(slide.get(k, ""))) for k in fields)
 
 

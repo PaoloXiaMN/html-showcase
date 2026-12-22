@@ -160,6 +160,10 @@ def render_document(
             base_css += CSS
     motion_css = build_motion_css()
     motion_js = build_motion_js()
+    if is_deck and any(s.get("walkthrough") for s in data.get("slides", [])):
+        from .walkthrough import CSS as walk_css, SCRIPT
+        base_css += walk_css
+        motion_js += SCRIPT
     extra_css = _sanitize_extra_css(data.get("extra_css"))
     page_title = html.escape(str(data.get("title") or entry["title"]))
     layout_attr = ' data-layout="slide-deck"' if is_deck else ' data-layout="document"'

@@ -38,4 +38,25 @@ class Business(unittest.TestCase):
 
     def test_escape(self):
         self.deck["slides"][4]["items"][0]["desc"]="<bad>"
-        self.assertIn("&lt;bad&gt;",render_document("slide-deck",self.deck)["html"])
+        self.assertIn("&lt;bad&gt;",render_document("slide-deck",self.deck,base_dir=str(ROOT/"examples"))["html"])
+
+    def test_walkthrough(self):
+        html=render_document("slide-deck",self.deck,base_dir=str(ROOT/"examples"))["html"]
+        self.assertEqual(html.count('class="walk-context"'),3)
+        self.assertIn("prefers-reduced-motion",html)
+        self.assertIn("data:image/svg+xml;base64,",html)
+        self.assertIn("最终审批仍在原系统完成",html)
+        self.deck["slides"][5]["items"][0]["detail"]=""
+        with self.assertRaises(ValueError):
+            render_document("slide-deck",self.deck)
+
+    def test_pins(self):
+        slide=self.deck["slides"][7]
+        slide["image"]="assets/preview.jpg"
+        for it in slide["items"]:
+            it.update(x=30,y=40)
+        html=render_document("slide-deck",self.deck,base_dir=str(ROOT))["html"]
+        self.assertIn('src="data:image/jpeg;base64,',html)
+        slide["items"][0]["x"]="0; color:red"
+        with self.assertRaises(ValueError):
+            render_document("slide-deck",self.deck)

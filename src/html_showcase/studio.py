@@ -93,10 +93,11 @@ def preview_designs(data, output_path, designs=None, base_dir=None, gallery=Fals
         offset = int(not original.get("omit_cover") and source[0].get("layout") != "cover")
         picks = []
         for key in ("cover","section","data-hero","chart","closing"):
+            aliases = {"cover":"hero-stage","section":"thesis","data-hero":"insight","chart":"stack","closing":"decision"}
             if key == "cover" and offset:
                 continue
             for i,slide in enumerate(source):
-                if i not in picks and (slide.get("layout")==key or
+                if i not in picks and (slide.get("layout") in (key,aliases[key]) or
                         key=="chart" and (slide.get("chart") or slide.get("table") or slide.get("diagram"))):
                     picks.append(i)
                     break

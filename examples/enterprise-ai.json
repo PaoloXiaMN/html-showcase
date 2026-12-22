@@ -1,18 +1,264 @@
 {
-  "title":"合同审核数字员工","omit_cover":true,"design":"executive-tech",
-  "confidentiality":"虚构案例 · 非实测","audience":"客户决策者","goal":"批准四周试点",
-  "slides":[
-    {"layout":"hero-stage","eyebrow":"01   /   ENTERPRISE AI","title":"合同审核，\n从等待到协作","subtitle":"数字员工试点提案　·　采购与法务"},
-    {"layout":"thesis","eyebrow":"02   /   THE PREMISE","title":"机器找差异，人来做决定","subtitle":"把逐条比对交给数字员工，让法务专注在付款条件、责任上限和例外审批。"},
-    {"layout":"insight","eyebrow":"03   /   BASELINE","title":"一份合同的 48 小时里，30 小时在排队","value":"62.5%","subtitle":"先缩短等待时间。审批权限和复核责任保持不变。","unit":" h","items":[{"title":"排队等待","value":30},{"title":"查找与比对","value":12},{"title":"复核与签批","value":6}],"source":"虚构基线　·　单份合同串行耗时，30 ÷ 48"},
-    {"layout":"product-focus","eyebrow":"04   /   PRODUCT","title":"法务打开任务时，差异已经标出","subtitle":"每条提示都带原文位置和模板依据。审核人可以直接回到合同核对。","screen_title":"采购协议   /   CT-0248","items":[{"title":"第 7.2 条","desc":"验收后 90 天内付款"},{"title":"模板约定","desc":"验收后 30 天内付款"},{"title":"待确认","desc":"付款周期延长 60 天"}]},
-    {"layout":"process","eyebrow":"05   /   WORKFLOW","title":"从接收合同到签批，四步完成交接","items":[{"title":"接收","desc":"采购上传合同，绑定模板版本。"},{"title":"比对","desc":"定位差异并引用原文。"},{"title":"复核","desc":"法务核对条款，记录意见。"},{"title":"签批","desc":"授权人决定是否接受例外。"}]},
-    {"layout":"stack","eyebrow":"06   /   ARCHITECTURE","title":"原文留在企业内，审批沿用现有系统","items":[{"title":"业务入口","desc":"采购工作台　 /　 合同管理系统"},{"title":"任务编排","desc":"解析文件　 →　 比对条款　 →　 分派复核"},{"title":"模型服务","desc":"内网推理　 /　 规则引擎　 /　 证据定位"},{"title":"数据底座","desc":"授权合同库　 /　 模板版本库　 /　 审计记录"}],"source":"拟议部署方案　·　需由客户信息部门确认"},
-    {"layout":"value-chain","eyebrow":"07   /   HANDOFF","title":"每次交接，都留下可核对的记录","items":[{"title":"采购","desc":"合同原件和业务背景"},{"title":"数字员工","desc":"差异清单和证据位置"},{"title":"法务","desc":"修改意见和例外理由"},{"title":"负责人","desc":"审批结果和操作记录"}]},
-    {"layout":"workspace","eyebrow":"08   /   REVIEW DESK","title":"付款周期变化，交由法务复核","screen_title":"CT-0248　 /　 第 7.2 条　 /　 待复核","items":[{"title":"原文","desc":"验收后 90 天内付款。"},{"title":"标准模板 V3","desc":"验收后 30 天内付款。"},{"title":"差异","desc":"付款周期延长 60 天，需要确认是否已获例外授权。"},{"title":"下一步","desc":"请采购补充授权依据，保留原始条款。"}]},
-    {"layout":"comparison","eyebrow":"09   /   PILOT TARGET","title":"把审核周期从两天缩短到一个工作日内","calculate":"change","subtitle":"这是试点目标。用同类合同对照验证，另行跟踪漏检。","items":[{"title":"假设基线","value":48},{"title":"试点目标","value":8}],"unit":" h","source":"情景测算　·　从提交到签批的自然小时，降幅保留一位小数"},
-    {"layout":"impact","eyebrow":"10   /   ECONOMICS","title":"按每年节约 2,400 工时估算，试点值得扩大吗？","calculate":"roi","cost":24,"benefit":36,"caption":"首年预计 ROI　·　未计税费","subtitle":"每小时按 150 元折算，全年可释放价值 36 万元的工时。扣除首年总成本 24 万元，预计净收益 12 万元。","source":"虚构假设　·　(36 − 24) ÷ 24　·　释放工时不等同于现金节省"},
-    {"layout":"milestones","eyebrow":"11   /   IMPLEMENTATION","title":"用四周判断能否推广","items":[{"label":"W 01","title":"建立基线","desc":"选取同类合同，统一计时口径。"},{"label":"W 02","title":"并行比对","desc":"保持原审批流程，逐条核对提示。"},{"label":"W 03","title":"小组试用","desc":"记录复核耗时和遗漏条款。"},{"label":"W 04","title":"复盘决定","desc":"对照目标，决定扩大或停用。"}]},
-    {"layout":"decision","eyebrow":"12   /   DECISION","title":"今天，请批准一次受控试点","subtitle":"限定一个采购小组、100 份脱敏合同。高风险条款出现漏检即暂停。","items":[{"title":"采购负责人","desc":"本周确认样本范围与项目联系人。"},{"title":"法务负责人","desc":"指定复核人，确定高风险条款清单。"},{"title":"信息部门","desc":"启动前确认访问权限与数据边界。"}]}
+  "title": "合同审核数字员工",
+  "omit_cover": true,
+  "design": "executive-tech",
+  "confidentiality": "虚构案例 · 非实测",
+  "audience": "客户决策者",
+  "goal": "批准四周试点",
+  "slides": [
+    {
+      "layout": "hero-stage",
+      "eyebrow": "01   /   ENTERPRISE AI",
+      "title": "合同审核，\n从等待到协作",
+      "subtitle": "数字员工试点提案　·　采购与法务"
+    },
+    {
+      "layout": "thesis",
+      "eyebrow": "02   /   THE PREMISE",
+      "title": "机器找差异，人来做决定",
+      "subtitle": "把逐条比对交给数字员工，让法务专注在付款条件、责任上限和例外审批。"
+    },
+    {
+      "layout": "insight",
+      "eyebrow": "03   /   BASELINE",
+      "title": "一份合同的 48 小时里，30 小时在排队",
+      "value": "62.5%",
+      "subtitle": "先缩短等待时间。审批权限和复核责任保持不变。",
+      "unit": " h",
+      "items": [
+        {
+          "title": "排队等待",
+          "value": 30
+        },
+        {
+          "title": "查找与比对",
+          "value": 12
+        },
+        {
+          "title": "复核与签批",
+          "value": 6
+        }
+      ],
+      "source": "虚构基线　·　单份合同串行耗时，30 ÷ 48"
+    },
+    {
+      "layout": "product-focus",
+      "eyebrow": "04   /   PRODUCT",
+      "title": "法务打开任务时，差异已经标出",
+      "subtitle": "每条提示都带原文位置和模板依据。审核人可以直接回到合同核对。",
+      "screen_title": "采购协议   /   CT-0248",
+      "items": [
+        {
+          "title": "第 7.2 条",
+          "desc": "验收后 90 天内付款"
+        },
+        {
+          "title": "模板约定",
+          "desc": "验收后 30 天内付款"
+        },
+        {
+          "title": "待确认",
+          "desc": "付款周期延长 60 天"
+        }
+      ]
+    },
+    {
+      "layout": "process",
+      "eyebrow": "05   /   WORKFLOW",
+      "title": "从接收合同到签批，四步完成交接",
+      "items": [
+        {
+          "title": "接收",
+          "desc": "采购上传合同，绑定模板版本。",
+          "detail": "核对合同编号和模板版本。遇到缺页或无法识别的文本，交回采购补充。"
+        },
+        {
+          "title": "比对",
+          "desc": "定位差异并引用原文。",
+          "detail": "按条款逐项关联原文与模板，保留依据。无匹配项也进入人工复核。"
+        },
+        {
+          "title": "复核",
+          "desc": "法务核对条款，记录意见。",
+          "detail": "法务确认差异是否影响交易，必要时发起例外审批。"
+        },
+        {
+          "title": "签批",
+          "desc": "授权人决定是否接受例外。",
+          "detail": "授权人完成签批，系统保留审批记录和对应版本。"
+        }
+      ],
+      "walkthrough": true
+    },
+    {
+      "layout": "stack",
+      "eyebrow": "06   /   ARCHITECTURE",
+      "title": "原文留在企业内，审批沿用现有系统",
+      "items": [
+        {
+          "title": "业务入口",
+          "desc": "采购工作台　 /　 合同管理系统",
+          "detail": "采购员在合同系统发起复核，传递合同编号和访问身份。"
+        },
+        {
+          "title": "任务编排",
+          "desc": "解析文件　 →　 比对条款　 →　 分派复核",
+          "detail": "编排服务校验权限，按任务调用解析、比对和分派服务。"
+        },
+        {
+          "title": "模型服务",
+          "desc": "内网推理　 /　 规则引擎　 /　 证据定位",
+          "detail": "模型只在内网处理获授权的条款，并返回引用位置。"
+        },
+        {
+          "title": "数据底座",
+          "desc": "授权合同库　 /　 模板版本库　 /　 审计记录",
+          "detail": "按授权读取模板版本并记录操作。最终审批仍在原系统完成。"
+        }
+      ],
+      "source": "拟议部署方案　·　需由客户信息部门确认",
+      "walkthrough": true,
+      "boundary": "拟议部署边界　/　企业内网"
+    },
+    {
+      "layout": "value-chain",
+      "eyebrow": "07   /   HANDOFF",
+      "title": "每次交接，都留下可核对的记录",
+      "items": [
+        {
+          "title": "采购",
+          "desc": "合同原件和业务背景"
+        },
+        {
+          "title": "数字员工",
+          "desc": "差异清单和证据位置"
+        },
+        {
+          "title": "法务",
+          "desc": "修改意见和例外理由"
+        },
+        {
+          "title": "负责人",
+          "desc": "审批结果和操作记录"
+        }
+      ]
+    },
+    {
+      "layout": "workspace",
+      "eyebrow": "08   /   REVIEW DESK",
+      "title": "付款周期变化，交由法务复核",
+      "screen_title": "CT-0248　 /　 第 7.2 条　 /　 待复核",
+      "items": [
+        {
+          "title": "原文",
+          "desc": "验收后 90 天内付款。",
+          "detail": "合同第 7.2 条要求验收后 90 天内付款，起算日为验收日。",
+          "x": 48,
+          "y": 54
+        },
+        {
+          "title": "标准模板 V3",
+          "desc": "验收后 30 天内付款。",
+          "detail": "模板 V3 要求验收后 30 天内付款，两者起算条件一致。",
+          "x": 92,
+          "y": 25
+        },
+        {
+          "title": "差异",
+          "desc": "延长 60 天",
+          "detail": "90 天比模板延长 60 天。标记差异，保留两段原文供复核。",
+          "x": 89,
+          "y": 57
+        },
+        {
+          "title": "下一步",
+          "desc": "请采购补充授权依据",
+          "detail": "转交采购补充批准记录。原文保持不变，等待法务确认。",
+          "x": 91,
+          "y": 85
+        }
+      ],
+      "walkthrough": true,
+      "image": "review-desk.svg",
+      "alt": "采购合同第七条与标准模板对照",
+      "boundary": "虚构产品界面　 /　 CT-0248"
+    },
+    {
+      "layout": "comparison",
+      "eyebrow": "09   /   PILOT TARGET",
+      "title": "把审核周期从两天缩短到一个工作日内",
+      "calculate": "change",
+      "subtitle": "这是试点目标。用同类合同对照验证，另行跟踪漏检。",
+      "items": [
+        {
+          "title": "假设基线",
+          "value": 48
+        },
+        {
+          "title": "试点目标",
+          "value": 8
+        }
+      ],
+      "unit": " h",
+      "source": "情景测算　·　从提交到签批的自然小时，降幅保留一位小数"
+    },
+    {
+      "layout": "impact",
+      "eyebrow": "10   /   ECONOMICS",
+      "title": "按每年节约 2,400 工时估算，试点值得扩大吗？",
+      "calculate": "roi",
+      "cost": 24,
+      "benefit": 36,
+      "caption": "首年预计 ROI　·　未计税费",
+      "subtitle": "每小时按 150 元折算，全年可释放价值 36 万元的工时。扣除首年总成本 24 万元，预计净收益 12 万元。",
+      "source": "虚构假设　·　(36 − 24) ÷ 24　·　释放工时不等同于现金节省"
+    },
+    {
+      "layout": "milestones",
+      "eyebrow": "11   /   IMPLEMENTATION",
+      "title": "用四周判断能否推广",
+      "items": [
+        {
+          "label": "W 01",
+          "title": "建立基线",
+          "desc": "选取同类合同，统一计时口径。"
+        },
+        {
+          "label": "W 02",
+          "title": "并行比对",
+          "desc": "保持原审批流程，逐条核对提示。"
+        },
+        {
+          "label": "W 03",
+          "title": "小组试用",
+          "desc": "记录复核耗时和遗漏条款。"
+        },
+        {
+          "label": "W 04",
+          "title": "复盘决定",
+          "desc": "对照目标，决定扩大或停用。"
+        }
+      ]
+    },
+    {
+      "layout": "decision",
+      "eyebrow": "12   /   DECISION",
+      "title": "今天，请批准一次受控试点",
+      "subtitle": "限定一个采购小组、100 份脱敏合同。高风险条款出现漏检即暂停。",
+      "items": [
+        {
+          "title": "采购负责人",
+          "desc": "本周确认样本范围与项目联系人。"
+        },
+        {
+          "title": "法务负责人",
+          "desc": "指定复核人，确定高风险条款清单。"
+        },
+        {
+          "title": "信息部门",
+          "desc": "启动前确认访问权限与数据边界。"
+        }
+      ]
+    }
   ]
 }

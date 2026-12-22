@@ -247,6 +247,7 @@ TEMPLATE_REGISTRY = {
 _slide = TEMPLATE_REGISTRY["slide-deck"]["schema"]["properties"]["slides"]["items"]["properties"]
 from ..business import LAYOUTS
 _slide["layout"]["enum"].extend(LAYOUTS)
+_slide["walkthrough"] = {"type":"boolean","description":"stack/process/value-chain/workspace/product-focus，2–5 项 title + detail，截图需 x,y 百分比"}
 _slide["items"] = {"type":"array", "description":"商务构图用 1–5 条 title / desc / label，条形图使用数值 value"}
 _slide.update(calculate={"type":"string","enum":["roi","change"]},cost={"type":"number"},benefit={"type":"number"})
 _slide["screen_title"] = {"type":"string"}
