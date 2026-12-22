@@ -11,11 +11,13 @@ from .advisor import (ARCS, LOCKS, MODES, QUESTIONS, STAGES, changes, directions
                       narrative, pages, questions, report, snapshot, storyboard)
 from .decks import normalize, plan
 from .designs import DESIGNS
+from .profiles import apply_settings, load_profile, profile_review, summary
 from .studio import preview_designs
 from .workflow import deliver
 
 OPS = {
-    "start_project": ("新建演示项目，传入已知需求和可选原稿", "title mode brief data base_dir"),
+    "start_project": ("新建演示项目，传入已知需求和可选原稿", "title mode brief data base_dir profile"),
+    "apply_profile": ("将指定配置快照应用到当前项目，重置设计与成品确认", "profile"),
     "interview_brief": ("返回最多三个尚未回答的问题与建议", ""),
     "update_brief": ("保存答案、跳过字段或采用推荐值", "brief skip defaults mode"),
     "suggest_narrative": ("推荐叙事结构并说明理由", ""),
@@ -36,7 +38,7 @@ FIELDS = {
     **{k:{"type":"boolean"} for k in ("apply","defaults","pdf","audit")},
     **{k:{"type":"array","items":{"type":"string"}} for k in ("locks","skip","designs")},
 }
-REQUIRED = {"start_project":["title"],"approve_stage":["stage"],"lock_content":["locks"]}
+REQUIRED = {"apply_profile":["profile"],"start_project":["title"],"approve_stage":["stage"],"lock_content":["locks"]}
 
 
 def tools():
@@ -62,6 +64,10 @@ def save(root, state):
     b = state["brief"]
     write(root/"BRIEF.md", "# "+b["title"]+"\n\n"+"\n".join(
         f"- {QUESTIONS[k][0] if k in QUESTIONS else k}　{v}" for k,v in b.items() if k!="title"))
+    if state.get("profile"):
+        record=state["profile"]
+        write(root/"BRIEF.md",(root/"BRIEF.md").read_text(encoding="utf8")+
+              f"\n本地配置　{record['name']} · v{record['version']}")
     if state.get("deck"):
         write(root/"deck.json",state["deck"])
         write(root/"STORYBOARD.md",storyboard(state["deck"]))
@@ -147,7 +153,29 @@ def project(name,args):
     deck=s.get("deck")
     if deck and name not in ("verify_changes","resume_project","suggest_narrative","interview_brief","lock_content") and read(root/"deck.json")!=deck:
         raise ValueError("deck.json 已变化，请先 verify_changes")
-    if name in ("start_project","update_brief"):
+    if name=="apply_profile" and "brand" in s["locks"]:
+        raise ValueError("品牌已锁定，请先确认是否解除锁定")
+    if name in ("start_project","apply_profile") and args.get("profile"):
+        record=load_profile(args["profile"])
+        s["profile"]=record
+        settings=record["settings"]
+        for k in ("visual","editing","outputs"):
+            if k in settings:
+                b.setdefault(k,settings[k])
+    prefs=s.get("profile",{}).get("settings",{})
+    if name=="apply_profile":
+        if not args.get("profile"):
+            raise ValueError("请选择命名配置")
+        if deck:
+            candidate=apply_settings(deck,prefs)
+            if any(k.startswith("page:") for k in s["locks"]) and candidate!=deck:
+                raise ValueError("已锁定页面，不能更改全局设计")
+            prior=s["approved"]
+            replace_deck(root,s,candidate)
+            s["approved"]=[k for k in prior if k=="outline"]
+            if b.get("editing")=="保留原文":
+                s["locks"]=list(dict.fromkeys(s["locks"]+["text","data","order","notes"]))
+    elif name in ("start_project","update_brief"):
         s["mode"]=args.get("mode",s["mode"])
         if s["mode"] not in MODES:
             raise ValueError("未知制作模式")
@@ -161,7 +189,7 @@ def project(name,args):
                 for key in ("audience","goal"):
                     if args["data"].get(key):
                         b.setdefault(key,args["data"][key])
-                replace_deck(root,s,normalize(args["data"]))
+                replace_deck(root,s,normalize(apply_settings(args["data"],prefs)))
         else:
             s["approved"]=[]
             s.pop("review",None)
@@ -195,6 +223,7 @@ def project(name,args):
             draft=deck
         else:
             raise ValueError("需要真实提纲 outline 或原稿 data")
+        draft=apply_settings(draft,prefs)
         replace_deck(root,s,draft)
         s["arc"]=arc
         result.update(storyboard=storyboard(draft),structure=ARCS[arc][1],data=draft)
@@ -228,27 +257,32 @@ def project(name,args):
     elif name=="propose_design":
         gate(s,"outline")
         names=args.get("designs") or directions(b)
+        if not args.get("designs") and deck.get("design"):
+            names=list(dict.fromkeys([deck["design"]]+names))[:3]
         pick=args.get("design") or names[0]
-        mix=args.get("design_map",{})
+        mix=args.get("design_map",deck.get("design_map",{}))
         if pick not in DESIGNS or not set(mix)<=set(("cover","content","section","data-hero","closing","dark","media-split")) or any(v not in DESIGNS for v in mix.values()):
             raise ValueError("未知风格或混搭版式")
         candidate=dict(deck,design=pick,design_map=mix)
         if ("brand" in s["locks"] or any(x.startswith("page:") for x in s["locks"])) and (
                 deck.get("design")!=pick or deck.get("design_map",{})!=mix):
             raise ValueError("存在品牌或整页锁定，调整全局设计前请先确认范围")
-        result["preview"]=preview_designs(dict(deck,design_map={}),root/"previews/options.html",
+        result["preview"]=preview_designs(candidate,root/"previews/options.html",
                                           names,s["base_dir"],five=True)
         prior=s["approved"]
         replace_deck(root,s,candidate)
         s["approved"]=[k for k in prior if k=="outline"]
         s["proposal"]=dict(design=pick,design_map=mix)
         result["selected"]=render(s,root/"previews/design.html",client=True)["output_path"]
+        detail="\n\n"+json.dumps(summary(prefs),ensure_ascii=False,indent=2) if prefs else ""
         write(root/"DESIGN.md",f"# {DESIGNS[pick][0]} · {pick}\n\n建议主题　{DESIGNS[pick][1]}\n\n"+
-              "\n".join(f"- {k}　{v}" for k,v in mix.items()))
+              "\n".join(f"- {k}　{v}" for k,v in mix.items())+detail)
     elif name=="review_project":
         gate(s,"design")
         preview=render(s,root/"previews/full.html",audit=args.get("audit",False))
         review=report(deck,b,args.get("comments",{}))
+        if prefs:
+            review["profile_differences"]=profile_review(deck,prefs)
         review["audit"]=preview.get("audit","未运行 Chrome")
         write(root/"reviews/review.json",review)
         s["review"]=preview["output_path"]
@@ -261,7 +295,10 @@ def project(name,args):
             gate(s,"design")
             if s["mode"] in ("consultant","design"):
                 raise ValueError("请先审阅全稿")
-            write(root/"reviews/review.json",report(deck,b,{}))
+            review=report(deck,b,{})
+            if prefs:
+                review["profile_differences"]=profile_review(deck,prefs)
+            write(root/"reviews/review.json",review)
         result["packages"]=package(root,s,args)
         s["last_delivery"]=result["packages"]
     else:
@@ -271,6 +308,8 @@ def project(name,args):
             write(file,s)
         else:
             save(root,s)
+    if s.get("profile"):
+        result["profile"]=dict(s["profile"],settings=summary(prefs))
     return dict(ok=True,project_dir=str(root),mode=s["mode"],brief=b,questions=questions(s),
                 approved=s["approved"],locks=s["locks"],proposal=s.get("proposal"),
                 full_preview=s.get("review"),**result)

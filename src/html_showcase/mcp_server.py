@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Dict, Optional
 
 from . import __version__
+from .profiles import ACTIONS, apply_settings, load_profile, profile
 from .projects import OPS, project, tools as project_tools
 from .charts import SUPPORTED_CHART_TYPES
 from .exporter import (
@@ -204,15 +205,23 @@ for tool in TOOLS:
     if tool["name"] == "extract_brand_theme":
         props["logo"] = {"type": "string", "description": "内嵌本地 Logo，返回可复用 brand_kit"}
     if tool["name"] == "render_html":
+        props["profile"]={"type":"string"}
         props["design"] = {"type": "string", "enum": list(DESIGNS)}
         props["brand_kit"] = {"type": "object", "description": "含 brand_theme 与内嵌 logo 的品牌包"}
         props["auto_fix"] = {"type": "boolean", "description": "最多三轮自动拆页或收紧排版，仅限 slide-deck"}
         props["no_notes"] = {"type": "boolean", "description": "演示 HTML 不写入讲者备注。可编辑源稿仍含备注。"}
         props["save_source"] = {"type": "boolean", "description": "保存可编辑 .source.json"}
+TOOLS.append({"name":"design_profile","description":"本机命名偏好和企业品牌。learn 从指定项目统计偏好，inspect 仅读，save 保存新版本，list/show 查询，restore 另存旧版，export 导出独立目录。",
+              "inputSchema":{"type":"object","required":["action"],"properties":{
+                  "action":{"type":"string","enum":list(ACTIONS)},
+                  "projects":{"type":"array","items":{"type":"string"}}, "inherit":{"type":"string"},
+                  "settings":{"type":"object","description":"design, design_map, theme, visual, editing, outputs, start_view, accent, secondary, hero_bg, bg, font, cover_px, title_px, margin, radius"},
+                  "version":{"type":"integer","minimum":1},
+                  **{k:{"type":"string"} for k in ("name","source","project_dir","logo","output_dir")}}}})
 TOOLS.append({"name": "preview_designs", "description": "生成三种视觉方案或十款画廊 HTML，默认不含讲稿",
               "inputSchema": {"type": "object", "required": ["data", "output_path"], "properties": {
                   "data": {"type": "object"}, "output_path": {"type": "string"}, "base_dir": {"type": "string"},
-                  "gallery": {"type": "boolean"}, "no_date_stamp": {"type": "boolean"},
+                  "profile":{"type":"string"}, "gallery": {"type": "boolean"}, "no_date_stamp": {"type": "boolean"},
                   "designs": {"type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": True,
                               "items": {"type": "string", "enum": list(DESIGNS)}}}}})
 TOOLS.extend({"name": key, "description": value[0], "inputSchema": operation_schema(key)}
@@ -220,13 +229,18 @@ TOOLS.extend({"name": key, "description": value[0], "inputSchema": operation_sch
 
 
 def _call_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
+    if name=="design_profile":
+        return profile(args["action"],args)
     if name in OPS:
         return project(name,args)
     if name == "preview_designs":
         path = args["output_path"]
         if not args.get("no_date_stamp"):
             path = production_dated_path(path)
-        return preview_designs(args["data"], path, args.get("designs"), args.get("base_dir"),
+        data=args["data"]
+        if args.get("profile"):
+            data=apply_settings(data,load_profile(args["profile"])["settings"])
+        return preview_designs(data, path, args.get("designs"), args.get("base_dir"),
                                args.get("gallery", False))
     if name == "list_templates":
         include_schema = args.get("include_schema", True)

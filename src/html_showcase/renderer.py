@@ -151,6 +151,9 @@ def render_document(
         base_css += mixed_css(data)
     elif is_deck and data.get("design"):
         base_css += design_css(data["design"])
+    if is_deck and data.get("typography"):
+        from .profiles import typography_css
+        base_css += typography_css(data["typography"])
     motion_css = build_motion_css()
     motion_js = build_motion_js()
     extra_css = _sanitize_extra_css(data.get("extra_css"))
@@ -191,6 +194,16 @@ def render_document(
 </html>
 """
 
+    if is_deck and (data.get("typography") or (data.get("design") and effective_overrides)):
+        import json
+        hints=dict(data.get("typography") or {})
+        hints["theme"]=(effective_overrides or {}).get("base") or theme
+        if data.get("design_map"):
+            hints["map"]=json.dumps(data["design_map"])
+        if data.get("design"):
+            hints["design"]=data["design"]
+        metadata="".join(f'<meta name="hs-{k}" content="{html.escape(str(v), quote=True)}">' for k,v in hints.items())
+        full_html=full_html.replace("</head>",metadata+"</head>",1)
     img_warnings: List[str] = []
     embedded_images = 0
     if embed_images:

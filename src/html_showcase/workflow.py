@@ -71,6 +71,14 @@ def deliver(args):
     template = args["template"]
     is_deck = template == "slide-deck"
     data = normalize(args["data"]) if is_deck else args["data"]
+    if args.get("profile"):
+        from .profiles import load_profile, apply_settings
+        settings=load_profile(args["profile"])["settings"]
+        if args.get("brand_kit") or args.get("brand_theme"):
+            settings={k:v for k,v in settings.items() if k not in ("theme","accent","bg","secondary","logo","hero_bg")}
+        data=apply_settings(data,settings)
+        if args.get("theme") and data.get("brand_theme"):
+            data["brand_theme"]["base"]=args["theme"]
     if args.get("design"):
         if not is_deck or args["design"] not in DESIGNS:
             raise ValueError("design 仅支持 slide-deck 和已注册的视觉风格")
@@ -101,6 +109,8 @@ def deliver(args):
             theme = kit["brand_theme"].get("base", theme)
     if args.get("brand_theme"):
         data = dict(data, brand_theme=args["brand_theme"])
+    if not args.get("theme") and data.get("brand_theme"):
+        theme=data["brand_theme"].get("base",theme)
     for attempt in range(4):
         result = render_document(template, data, theme, path,
                                  args.get("embed_images", True), base_dir)

@@ -104,6 +104,12 @@
         },
         "deliver_project": {
           "eager": true
+        },
+        "design_profile": {
+          "eager": true
+        },
+        "apply_profile": {
+          "eager": true
         }
       }
     }

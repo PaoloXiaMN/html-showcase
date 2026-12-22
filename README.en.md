@@ -1,12 +1,24 @@
 # HTML Showcase
 
-[简体中文](README.md) · **English** · [v1.5.0 project guide](docs/v1.5.0.md) · [Apache 2.0](LICENSE)
+[简体中文](README.md) · **English** · [v1.6.0 project guide](docs/v1.6.0.md) · [Apache 2.0](LICENSE)
 
 Turn JSON into offline HTML presentations, proposals, and reports with Python or an AI assistant. Draw on a slide during a talk, then switch the same file to continuous reading. Export a PDF for print or a single slide as a PNG.
 
 ![A fictional book swap. Mysteries account for 38 of 100 books, with display ideas for Sunday on the right.](assets/preview.jpg)
 
 *Slide 2 of the [book swap example](examples/quickstart.json). All data is fictional.*
+
+## v1.6.0 Local preferences and brand kits
+
+[Guide in Chinese](docs/v1.6.0.md) · [Fictional profile](examples/night-library-profile.json)
+
+Compare preferences across selected projects, read theme colors and fonts from PPTX, inspect HTML styles, or sample a palette from an image or the first page of a PDF. Save named versions locally and export portable kits. Existing projects keep their snapshot. Use `profile learn --projects project-a project-b` for suggestions without saving. The library defaults to `~/.html-showcase/profiles`.
+
+```sh
+python3 bin/html-showcase profile save night --source examples/night-library-profile.json
+python3 bin/html-showcase profile export night -o demo_output/night-kit
+python3 bin/html-showcase render -t slide-deck -d examples/studio.json --profile night -o demo_output/night.html
+```
 
 ## v1.5.0 Presentation Design Copilot
 

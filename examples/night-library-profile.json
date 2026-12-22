@@ -1,0 +1,20 @@
+{
+  "format": "html-showcase-profile-1",
+  "settings": {
+    "design": "editorial-magazine",
+    "design_map": {"cover":"chinese-modern","data-hero":"executive-minimal"},
+    "theme": "editorial",
+    "accent": "#126454",
+    "secondary": "#A44429",
+    "hero_bg": "#123C35",
+    "bg": "#F8F6ED",
+    "font": "Songti SC",
+    "cover_px": 60,
+    "title_px": 36,
+    "margin": 62,
+    "radius": 10,
+    "start_view": "mobile",
+    "visual": "东方留白",
+    "editing": "保留原文"
+  }
+}

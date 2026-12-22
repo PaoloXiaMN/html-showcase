@@ -9,8 +9,9 @@ from pathlib import Path
 from . import __version__
 from .projects import OPS, project
 from .guide import guide
+from .profiles import ACTIONS, apply_settings, load_profile, profile
 from .advisor import MODES
-from .studio import DEFAULTS, preview_designs
+from .studio import preview_designs
 from .designs import DESIGNS
 from .exporter import VIEWPORT_PRESETS, audit_html, chrome_launch_diagnostics, extract_brand_theme, find_chrome
 from .renderer import validate_html
@@ -40,11 +41,24 @@ def cmd_templates(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_profile(args):
+    params=vars(args).copy()
+    if args.settings:
+        params["settings"]=json.load(sys.stdin) if args.settings=="-" else read_json(args.settings)
+    else:
+        params.pop("settings")
+    result=profile(args.action,params)
+    print(json.dumps(result,ensure_ascii=False,indent=2))
+    return 0
+
+
 def cmd_project(args):
     params = {} if not args.data else (json.load(sys.stdin) if args.data=="-" else read_json(args.data))
     if args.deck:
         params["data"] = read_json(args.deck)
         params.setdefault("base_dir", str(Path(args.deck).expanduser().resolve().parent))
+    if args.profile:
+        params["profile"]=args.profile
     params["project_dir"] = args.project_dir
     result = project(args.operation, params)
     print(json.dumps(result,ensure_ascii=False,indent=2))
@@ -54,6 +68,8 @@ def cmd_project(args):
 def cmd_studio(args):
     source = Path(args.data).expanduser()
     data = read_json(source)
+    if getattr(args,"profile",None):
+        data=apply_settings(data,load_profile(args.profile)["settings"])
     if args.command == "review":
         result = operate("review_deck", {"data": data})
         result = {"ok": result["ok"], **result["visual_review"]}
@@ -226,6 +242,19 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True)
 
     guided = sub.add_parser("guide", help="Interactive presentation interview and resumable delivery")
+    profiles=sub.add_parser("profile",help="Inspect references and manage named design preferences")
+    profiles.add_argument("action",choices=ACTIONS)
+    profiles.add_argument("name",nargs="?")
+    profiles.add_argument("--projects",nargs="+")
+    profiles.add_argument("--inherit")
+    profiles.add_argument("--source")
+    profiles.add_argument("--project-dir")
+    profiles.add_argument("--logo")
+    profiles.add_argument("--settings",help="JSON file or - for stdin")
+    profiles.add_argument("--version",type=int)
+    profiles.add_argument("-o","--output-dir")
+    profiles.set_defaults(func=cmd_profile)
+    guided.add_argument("--profile")
     guided.add_argument("project_dir")
     guided.add_argument("--mode", choices=MODES, default="consultant")
     guided.add_argument("--deck",help="Import an existing slide deck into a new project")
@@ -233,6 +262,7 @@ def build_parser() -> argparse.ArgumentParser:
     projects = sub.add_parser("project", help="Guided presentation project")
     projects.add_argument("operation", choices=list(OPS))
     projects.add_argument("project_dir")
+    projects.add_argument("--profile")
     projects.add_argument("-d","--data",help="JSON arguments or - for stdin")
     projects.add_argument("--deck",help="Existing slide-deck JSON")
     projects.set_defaults(func=cmd_project)
@@ -249,13 +279,15 @@ def build_parser() -> argparse.ArgumentParser:
                                              "review": "Check slide repetition and text density"}[name])
         studio.add_argument("-d", "--data", required=True)
         if name != "review":
+            studio.add_argument("--profile")
             studio.add_argument("-o", "--output", required=True)
             studio.add_argument("--no-date-stamp", action="store_true")
             studio.set_defaults(designs=None)
         if name == "preview":
-            studio.add_argument("--designs", nargs=3, choices=list(DESIGNS), default=DEFAULTS)
+            studio.add_argument("--designs", nargs=3, choices=list(DESIGNS), default=None)
         studio.set_defaults(func=cmd_studio)
     p_ren.add_argument("--design", choices=list(DESIGNS))
+    p_ren.add_argument("--profile")
     p_ren.add_argument("--theme", choices=list(THEMES.keys()))
     p_ren.add_argument("--brand-color", help="Client primary brand hex color (e.g. #006B54) to auto-synthesize custom theme")
     p_ren.add_argument("--base-dir", help="Override directory for relative assets")

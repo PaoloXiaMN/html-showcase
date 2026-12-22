@@ -79,6 +79,8 @@ def preview_designs(data, output_path, designs=None, base_dir=None, gallery=Fals
     from .renderer import render_document
 
     names = list(DESIGNS) if gallery else list(DEFAULTS if designs is None else designs)
+    if not gallery and designs is None and data.get("design"):
+        names=list(dict.fromkeys([data["design"]]+names))[:3]
     if not gallery and (len(names) != 3 or len(set(names)) != 3 or any(k not in DESIGNS for k in names)):
         raise ValueError("请选择三个不同的有效设计风格")
     out = Path(output_path).expanduser().resolve()
@@ -105,7 +107,10 @@ def preview_designs(data, output_path, designs=None, base_dir=None, gallery=Fals
     entries = []
     for name in names:
         label, theme, use = DESIGNS[name]
-        result = render_document("slide-deck", dict(deck, design=name), theme, base_dir=base_dir)
+        selected = dict(deck, design=name)
+        if name != deck.get("design"):
+            selected.pop("design_map",None)
+        result = render_document("slide-deck", selected, theme, base_dir=base_dir)
         if not result["ok"]:
             raise ValueError("; ".join(result["errors"]))
         # Static copies carry no presenter script, navigation state or private notes.

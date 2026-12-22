@@ -25,7 +25,7 @@ def guide(args):
     if not (root/"project.json").exists():
         source=read_json(args.deck) if args.deck else None
         title=source["title"] if source else input("这次演示的主题是什么？ ").strip()
-        opts=dict(title=title,mode=args.mode)
+        opts=dict(title=title,mode=args.mode,profile=args.profile)
         if source:
             opts.update(data=source,base_dir=str(Path(args.deck).expanduser().resolve().parent),
                         brief={k:source[k] for k in ("audience","goal") if source.get(k)})
@@ -33,6 +33,10 @@ def guide(args):
             raise ValueError("设计模式需要 --deck 原稿.json")
         call("start_project",**opts)
     state=call("resume_project")
+    if args.profile and (state.get("profile") or {}).get("name")!=args.profile:
+        raise ValueError("已有项目保持原配置，请用 project apply_profile 显式切换")
+    if state.get("profile"):
+        print("当前配置",state["profile"]["name"],state["profile"]["version"])
     if state["deck_file_changed"]:
         check=call("verify_changes")
         print("外部修改",check["global_fields"],check["pages"],"违反锁定",check["violations"])

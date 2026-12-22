@@ -115,7 +115,7 @@ def snapshot(deck, field):
                     continue
                 name = path+"/"+k
                 group = ("notes" if k in ("notes","cover_notes") else
-                         "brand" if k in ("brand_theme","theme_overrides","logo","cover_logo","client_logo","brand_color","extra_css","theme") else
+                         "brand" if k in ("typography","brand_theme","theme_overrides","logo","cover_logo","client_logo","brand_color","extra_css","theme") else
                          "data" if k in ("source","sources","metric","metrics","chart","diagram","table","value","unit","delta","support","hero_metric","evidence") else None)
                 if group == field:
                     result[name] = v
