@@ -1,0 +1,52 @@
+name: Publish HTML Showcase v1.6.0 through v1.8.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.8.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'PaoloXiaMN/html-showcase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        revision: [493b2a50f96a04400ff60f5ad470f339defcf0dd, 0e6ad78ea7d3e629eac6b7de12b693e222fd11aa, b3d4e8f2452f5397537e8c78cb31e830579f4b74]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish tested versions in order
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          publish() {
+            version="$1"
+            revision="$2"
+            title="$3"
+            if gh release view "v$version" >/dev/null 2>&1; then return; fi
+            zip="html-showcase-$version.zip"
+            git archive --format=zip --prefix="html-showcase-$version/" -o "$zip" "$revision"
+            sha256sum "$zip" > SHA256SUMS
+            sed "s|](../examples/|](https://github.com/PaoloXiaMN/html-showcase/blob/v$version/examples/|g;s|](v1.7.0.md)|](https://github.com/PaoloXiaMN/html-showcase/blob/v1.7.0/docs/v1.7.0.md)|g" "docs/v$version.md" > notes.md
+            gh release create "v$version" "$zip" SHA256SUMS --target "$revision" --title "HTML Showcase v$version · $title" --notes-file notes.md
+          }
+          publish 1.6.0 493b2a50f96a04400ff60f5ad470f339defcf0dd "个人偏好与企业品牌库"
+          publish 1.7.0 0e6ad78ea7d3e629eac6b7de12b693e222fd11aa "科技商务演示"
+          publish 1.8.0 b3d4e8f2452f5397537e8c78cb31e830579f4b74 "动态架构与交互式产品演示"
