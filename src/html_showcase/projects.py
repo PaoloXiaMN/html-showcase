@@ -11,7 +11,7 @@ from .advisor import (ARCS, LOCKS, MODES, QUESTIONS, STAGES, changes, directions
                       narrative, pages, questions, report, snapshot, storyboard)
 from .decks import normalize, plan
 from .designs import DESIGNS
-from .profiles import apply_settings, load_profile, profile_review, summary
+from .profiles import LAYOUTS, apply_settings, load_profile, profile_review, summary
 from .studio import preview_designs
 from .workflow import deliver
 
@@ -261,7 +261,7 @@ def project(name,args):
             names=list(dict.fromkeys([deck["design"]]+names))[:3]
         pick=args.get("design") or names[0]
         mix=args.get("design_map",deck.get("design_map",{}))
-        if pick not in DESIGNS or not set(mix)<=set(("cover","content","section","data-hero","closing","dark","media-split")) or any(v not in DESIGNS for v in mix.values()):
+        if pick not in DESIGNS or not set(mix)<=set(LAYOUTS) or any(v not in DESIGNS for v in mix.values()):
             raise ValueError("未知风格或混搭版式")
         candidate=dict(deck,design=pick,design_map=mix)
         if ("brand" in s["locks"] or any(x.startswith("page:") for x in s["locks"])) and (

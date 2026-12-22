@@ -30,11 +30,31 @@ ARCS = {
 }
 
 
+BUSINESS = {
+    "pain": "客户当前最想解决的问题是什么？",
+    "decision": "由谁拍板，需要本次会议批准什么？",
+    "baseline": "当前成本、耗时或错误率是多少，统计口径是什么？",
+    "evidence": "哪些改善已有实测依据，哪些只是预测？",
+    "alternative": "与现有方案相比，优势在哪里？客户最担心什么？",
+    "assets": "有哪些可公开的产品截图、架构图或品牌素材？",
+    "messages": "希望听众记住哪三个观点？",
+}
+QUESTIONS.update({key:(prompt,["待补充"]) for key,prompt in BUSINESS.items()})
+
+
+def business(brief):
+    return bool(re.search("客户|企业|商业|销售|采购|路演|董事会|科技|产品发布|解决方案|投研|架构|商务", " ".join(
+        str(brief.get(key,"")) for key in ("title","goal","audience","visual","scene"))))
+
+
 def questions(state):
     brief = state["brief"]
     if state["mode"] in ("quick", "autonomous"):
         return []
-    keys = ("visual", "outputs", "boundary") if state["mode"] == "design" else QUESTIONS
+    keys = ("visual", "outputs", "boundary") if state["mode"] == "design" else [
+        key for key in QUESTIONS if key not in BUSINESS]
+    if state["mode"]=="consultant" and business(brief):
+        keys = "goal audience minutes pain decision baseline evidence alternative materials boundary assets messages visual editing outputs".split()
     pending = []
     for key in keys:
         if brief.get(key) or key in state["skipped"]:
@@ -67,7 +87,13 @@ def narrative(brief):
 
 
 def directions(brief):
-    text = str(brief.get("visual") or brief.get("title"))
+    text = str(brief.get("visual") or "")+" "+str(brief.get("title") or "")
+    if business(brief):
+        first = next((name for cue,name in [
+            ("架构|工程|部署","engineering-blueprint"),("发布|新品","product-keynote"),
+            ("投研|分析|数据","strategic-analytics"),("智能科技|AI 创新","ai-intelligence")
+        ] if re.search(cue,text)), "executive-tech")
+        return list(dict.fromkeys([first,"executive-tech","product-keynote","ai-intelligence"]))[:3]
     options = ["strategy-consulting", "product-launch", "chinese-modern"]
     for cue, name in [("人文", "warm-human"), ("极简", "executive-minimal"), ("科技", "product-launch"),
                       ("东方", "chinese-modern"), ("数据", "data-story"), ("杂志", "editorial-magazine")]:
@@ -116,7 +142,7 @@ def snapshot(deck, field):
                 name = path+"/"+k
                 group = ("notes" if k in ("notes","cover_notes") else
                          "brand" if k in ("typography","brand_theme","theme_overrides","logo","cover_logo","client_logo","brand_color","extra_css","theme") else
-                         "data" if k in ("source","sources","metric","metrics","chart","diagram","table","value","unit","delta","support","hero_metric","evidence") else None)
+                         "data" if k in ("cost","benefit","calculate","source","sources","metric","metrics","chart","diagram","table","value","unit","delta","support","hero_metric","evidence") else None)
                 if group == field:
                     result[name] = v
                 elif field == "text" and group not in ("brand","notes") and k not in (

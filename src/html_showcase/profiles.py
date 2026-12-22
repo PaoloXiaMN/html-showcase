@@ -22,7 +22,8 @@ ENUMS = {"theme": THEMES, "design": DESIGNS, "start_view": ("slides","scroll","m
          "visual": ("专业克制","科技发布","温暖人文","东方留白"),
          "editing": ("保留原文","轻度润色","专业重构","深度共创","自主创作"),
          "outputs": ("全套","仅客户版","仅演讲版","双版 HTML")}
-LAYOUTS = ("cover","section","data-hero","content","media-split","dark","closing")
+from .business import LAYOUTS as BUSINESS_LAYOUTS
+LAYOUTS = BUSINESS_LAYOUTS + ("cover","section","data-hero","content","media-split","dark","closing")
 ACTIONS = ("learn","inspect","save","list","show","export","restore")
 
 

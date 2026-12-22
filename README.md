@@ -1,12 +1,16 @@
 # HTML Showcase
 
-**简体中文** · [English](README.en.md) · [v1.6.0 更新说明](docs/v1.6.0.md) · [Apache 2.0](LICENSE)
+**简体中文** · [English](README.en.md) · [v1.7.0 更新说明](docs/v1.7.0.md) · [Apache 2.0](LICENSE)
 
 用 Python 或 AI 助手把 JSON 生成可离线打开的 HTML 演示文稿、提案和报告。演讲时在幻灯片上画重点，结束后把同一份文件切换到连续阅读模式。需要打印或插图时，可另存为 PDF 或 PNG。
 
 ![虚构的社区换书活动示例。100 本书中有 38 本推理小说，右侧列出次日陈列建议。](assets/preview.jpg)
 
 *由[换书活动示例](examples/quickstart.json)生成的第 2 页。数据为虚构，可自行修改。*
+
+## v1.7.0 科技商务演示
+
+客户提案优先 executive-tech。发布会、智能科技、工程评审、投研分别选 product-keynote、ai-intelligence、engineering-blueprint、strategic-analytics。访谈每轮最多三问，确认决策、基线、实测依据、异议和可用素材。缺失数据标为待补充，预测与实测分开。按 [12 页案例](examples/enterprise-ai.json) 组织分镜，用 [构图指南](docs/v1.7.0.md) 选择 layout。
 
 ## v1.6.0 个人偏好与企业品牌库
 
@@ -34,7 +38,7 @@ python3 bin/html-showcase guide ./night-project --deck examples/studio.json
 
 ## v1.4.0 视觉设计工作室
 
-[在线浏览十种风格与 30 张实拍图](docs/gallery/README.md) · [下载交互画廊](https://github.com/PaoloXiaMN/html-showcase/releases/download/v1.4.0/HTML-Showcase-Gallery.html) · [示例源稿](examples/studio.json)
+[在线浏览十五种风格与 45 张实拍图](docs/gallery/README.md) · [下载交互画廊](https://github.com/PaoloXiaMN/html-showcase/releases/download/v1.4.0/HTML-Showcase-Gallery.html) · [示例源稿](examples/studio.json)
 
 先用自己的内容试排，再决定整套演示的风格。下载项目后在根目录运行以下命令。
 

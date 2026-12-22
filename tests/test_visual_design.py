@@ -23,8 +23,8 @@ class DesignTests(unittest.TestCase):
         self.deck = json.loads((ROOT/"examples/studio.json").read_text())
 
     def test_catalog(self):
-        self.assertEqual(len(DESIGNS), 10)
-        self.assertEqual(len({design_css(n) for n in DESIGNS}), 10)
+        self.assertEqual(len(DESIGNS), 15)
+        self.assertEqual(len({design_css(n) for n in DESIGNS}), 15)
         self.assertEqual(_call_tool("list_templates", {})["designs"], DESIGNS)
         for name, (_, theme, _) in DESIGNS.items():
             r = deliver(dict(template="slide-deck", data=self.deck, output_path=str(self.out),

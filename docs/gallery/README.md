@@ -149,3 +149,73 @@ python3 bin/html-showcase render -t slide-deck -d examples/studio.json --design 
 ![智能未来 / Chart](ai-future-03.png)
 
 </details>
+
+## 高管科技商务 · 客户提案
+
+`--design executive-tech`
+
+![高管科技商务 / Cover](executive-tech-01.png)
+
+<details><summary>展开数据页与图表页 / View both slides</summary>
+
+![高管科技商务 / Metric](executive-tech-02.png)
+
+![高管科技商务 / Chart](executive-tech-03.png)
+
+</details>
+
+## 科技发布会 · 产品首发
+
+`--design product-keynote`
+
+![科技发布会 / Cover](product-keynote-01.png)
+
+<details><summary>展开数据页与图表页 / View both slides</summary>
+
+![科技发布会 / Metric](product-keynote-02.png)
+
+![科技发布会 / Chart](product-keynote-03.png)
+
+</details>
+
+## 智能科技 · AI 创新
+
+`--design ai-intelligence`
+
+![智能科技 / Cover](ai-intelligence-01.png)
+
+<details><summary>展开数据页与图表页 / View both slides</summary>
+
+![智能科技 / Metric](ai-intelligence-02.png)
+
+![智能科技 / Chart](ai-intelligence-03.png)
+
+</details>
+
+## 技术蓝图 · 工程评审
+
+`--design engineering-blueprint`
+
+![技术蓝图 / Cover](engineering-blueprint-01.png)
+
+<details><summary>展开数据页与图表页 / View both slides</summary>
+
+![技术蓝图 / Metric](engineering-blueprint-02.png)
+
+![技术蓝图 / Chart](engineering-blueprint-03.png)
+
+</details>
+
+## 战略洞察 · 投研分析
+
+`--design strategic-analytics`
+
+![战略洞察 / Cover](strategic-analytics-01.png)
+
+<details><summary>展开数据页与图表页 / View both slides</summary>
+
+![战略洞察 / Metric](strategic-analytics-02.png)
+
+![战略洞察 / Chart](strategic-analytics-03.png)
+
+</details>

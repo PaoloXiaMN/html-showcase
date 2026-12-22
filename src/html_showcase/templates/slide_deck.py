@@ -29,6 +29,7 @@ def _parse_duration(raw: str) -> int:
 
 
 def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
+    from ..business import LAYOUTS, compose
     theme = resolve_theme(theme_name, data.get("brand_theme") or data.get("theme_overrides"))
     palette = theme["chart_palette"].split(",")
     deck_title = _esc(data.get("title", "商务汇报"))
@@ -114,6 +115,9 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
             else ""
         )
 
+        if layout in LAYOUTS:
+            slide_els.append(compose(s, idx, active_cls, pg_str, confidentiality))
+            continue
         if layout == "cover":
             eyebrow = _esc(s.get("eyebrow") or "EXECUTIVE BRIEFING")
             raw_ctitle = str(s.get("cover_title") or data.get("cover_title") or s.get("title") or deck_title)

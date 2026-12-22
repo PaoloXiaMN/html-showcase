@@ -34,10 +34,10 @@ if __name__ == "__main__":
     data = json.loads((ROOT/"examples/studio.json").read_text())
     with tempfile.TemporaryDirectory() as tmp:
         file = Path(tmp)/"check.html"
-        for count in (3, 10):
-            preview_designs(data, file, gallery=count==10)
+        for count in (3, 15):
+            preview_designs(data, file, gallery=count==15)
             html = file.read_text()
-            if count == 10:
+            if count == 15:
                 assert html == (ROOT/"docs/gallery/index.html").read_text(), "Rebuild gallery"
             file.write_text(html.replace("</body>", PROBE.replace("EXPECTED",str(count))+"</body>"))
             for width in (390, 1440):

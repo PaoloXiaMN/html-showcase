@@ -5,6 +5,10 @@ description: 参考稿分析、命名偏好与品牌包。演示制作、问答�
 
 # HTML Showcase — 咨询级商务演示、20 类自动图表与讲演动效规范
 
+## v1.7.0 科技商务演示
+
+客户提案优先 executive-tech。发布会、智能科技、工程评审、投研分别选 product-keynote、ai-intelligence、engineering-blueprint、strategic-analytics。访谈每轮最多三问，确认决策、基线、实测依据、异议和可用素材。缺失数据标为待补充，预测与实测分开。按 [12 页案例](../../examples/enterprise-ai.json) 组织分镜，用 [构图指南](../../docs/v1.7.0.md) 选择 layout。
+
 ## 1.6 品牌与偏好
 
 - 用户指定参考稿时调用 design_profile，action=inspect，source 为本地文件。PPTX 读取主题，HTML 识别样式，图片和 PDF 首页只估算配色。说明哪些来自原稿、哪些是建议。不要承诺完整复刻。

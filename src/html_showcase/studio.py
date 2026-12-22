@@ -64,7 +64,7 @@ def sample(data):
     chosen = [] if auto else [0]
     for evidence in (True, False):
         for i, s in enumerate(slides):
-            is_data = any(s.get(k) for k in ("chart", "metric", "metrics", "table", "diagram"))
+            is_data = s.get("layout") in ("insight","impact","comparison") or any(s.get(k) for k in ("chart", "metric", "metrics", "table", "diagram"))
             if i not in chosen and is_data == evidence and s.get("layout") not in ("cover", "section", "closing"):
                 chosen.append(i)
                 break

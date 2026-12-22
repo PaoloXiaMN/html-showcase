@@ -245,6 +245,11 @@ TEMPLATE_REGISTRY = {
 
 # Keep the aliases already supported by the deck renderer.
 _slide = TEMPLATE_REGISTRY["slide-deck"]["schema"]["properties"]["slides"]["items"]["properties"]
+from ..business import LAYOUTS
+_slide["layout"]["enum"].extend(LAYOUTS)
+_slide["items"] = {"type":"array", "description":"商务构图用 1–5 条 title / desc / label，条形图使用数值 value"}
+_slide.update(calculate={"type":"string","enum":["roi","change"]},cost={"type":"number"},benefit={"type":"number"})
+_slide["screen_title"] = {"type":"string"}
 _slide["layout"]["enum"].extend(["chapter", "divider", "full-data", "hero-metric"])
 _slide["media"]["type"] = ["object", "string"]
 _slide["id"] = {"type": "string"}

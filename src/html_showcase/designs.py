@@ -12,10 +12,48 @@ DESIGNS = {
     "warm-human": ("温暖人文", "editorial", "组织培训"),
     "chinese-modern": ("现代东方", "clean-light", "文化与商务"),
     "ai-future": ("智能未来", "tech-keynote", "技术架构"),
+    "executive-tech": ("高管科技商务","consulting-navy","客户提案"),
+    "product-keynote": ("科技发布会","tech-keynote","产品首发"),
+    "ai-intelligence": ("智能科技","tech-keynote","AI 创新"),
+    "engineering-blueprint": ("技术蓝图","tech-keynote","工程评审"),
+    "strategic-analytics": ("战略洞察","clean-light","投研分析"),
 }
 
 # Rules are loaded per deck, including inside the presenter's and navigator's shadow roots.
 _RULES = {
+    "executive-tech": """
+.slide:has(.cover-center){background:linear-gradient(120deg,#071933 65%,#143853 65% 78%,#175871 78%)}
+.slide .cover-center{width:74%;margin:auto 0}
+.slide .slide-head,.slide .biz-head{border-left:6px solid var(--accent);padding-left:24px}
+.slide .dh-main{border-bottom:4px solid var(--accent)}
+""",
+    "product-keynote": """
+.slide:has(.cover-center),.slide.data-hero,.slide.biz-hero{background:radial-gradient(ellipse at 50% 130%,#358fe4,#102453 38%,#030713 68%)}
+.slide .cover-center,.slide .slide-head,.slide .biz-head,.slide .dh-body{text-align:center;align-items:center}
+.slide .cover-center{margin:auto}
+.slide .cover-sub{margin-inline:auto}
+.slide .dh-main,.slide .deck-pills{justify-content:center}
+""",
+    "ai-intelligence": """
+.slide:has(.cover-center),.slide.data-hero,.slide.biz-hero{background:radial-gradient(circle at 84% 30%,#156968,transparent 40%),radial-gradient(circle at 55% 100%,#25397e,transparent 50%),#061323}
+.slide .cover-center,.slide .dh-body{margin:auto 0;width:78%}
+.slide .cover-title,.slide .biz-title,.slide .slide-title{letter-spacing:-.035em;font-weight:550}
+.slide .slide-head,.slide .biz-head{border-bottom:2px solid #42d4bf;padding-bottom:16px}
+""",
+    "engineering-blueprint": """
+.slide.slide{background-image:linear-gradient(#579ec316 1px,transparent 1px),linear-gradient(90deg,#579ec316 1px,transparent 1px);background-size:36px 36px}
+.slide:has(.cover-center){background-color:#092340}
+.slide .cover-center,.slide .dh-body{border:1px solid #509ed4;padding:32px;margin:auto 0}
+.slide .slide-head,.slide .biz-head{display:flex;gap:25px;align-items:baseline;border-top:1px solid var(--accent);padding-top:16px}
+.slide .slide-eyebrow{flex:none}
+""",
+    "strategic-analytics": """
+.slide:has(.cover-center){background:linear-gradient(90deg,#102133 0 4%,#198888 4% 5%,#102133 5%)}
+.slide .cover-center,.slide .dh-body{padding-left:64px}
+.slide .biz-head,.slide .slide-head{border-top:5px solid var(--ink);padding-top:12px}
+.slide .biz-title,.slide .slide-title,.slide .cover-title{font-family:Georgia,"Songti SC",serif}
+.slide .dh-body{align-items:flex-end}
+""",
     "executive-minimal": """
 .slide:has(.cover-center){background:#121d26}
 .slide .cover-center{margin:auto 0 72px}
@@ -121,6 +159,9 @@ _RULES = {
 
 # Chart share, gutter and reading direction for mixed chart/commentary pages.
 _PAIRS = {
+    "executive-tech": (63,32,False), "product-keynote": (66,24,True),
+    "ai-intelligence": (55,28,False), "engineering-blueprint": (60,12,True),
+    "strategic-analytics": (68,20,False),
     "executive-minimal": (60, 42, False), "strategy-consulting": (56, 22, False),
     "product-launch": (57, 36, True), "swiss-grid": (62, 14, True),
     "editorial-magazine": (50, 40, True), "data-story": (64, 24, False),

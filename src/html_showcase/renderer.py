@@ -154,6 +154,10 @@ def render_document(
     if is_deck and data.get("typography"):
         from .profiles import typography_css
         base_css += typography_css(data["typography"])
+    if is_deck:
+        from .business import LAYOUTS, CSS
+        if any(s.get("layout") in LAYOUTS for s in data.get("slides", [])):
+            base_css += CSS
     motion_css = build_motion_css()
     motion_js = build_motion_js()
     extra_css = _sanitize_extra_css(data.get("extra_css"))
