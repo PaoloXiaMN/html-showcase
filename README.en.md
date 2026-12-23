@@ -1,12 +1,20 @@
 # HTML Showcase
 
-[简体中文](README.md) · **English** · [v1.8.0 project guide](docs/v1.8.0.md) · [Apache 2.0](LICENSE)
+[简体中文](README.md) · **English** · [v1.9.1 project guide](docs/v1.9.1.md) · [Apache 2.0](LICENSE)
 
 Turn JSON into offline HTML presentations, proposals, and reports with Python or an AI assistant. Draw on a slide during a talk, then switch the same file to continuous reading. Export a PDF for print or a single slide as a PNG.
 
 ![A fictional book swap. Mysteries account for 38 of 100 books, with display ideas for Sunday on the right.](assets/preview.jpg)
 
 *Slide 2 of the [book swap example](examples/quickstart.json). All data is fictional.*
+
+## v1.9.1 Iterative review
+
+[Review guide](docs/v1.9.1.md) · Aim for 90 points with up to three revisions. Compare each round and preserve the highest-rated eligible draft. A human or vision-capable host reviews the screenshots.
+
+## v1.9.0 Presentation director
+
+[Review guide](docs/v1.9.0.md) · Check claims, inspect screenshots, plan timing and rehearse ten questions across six stakeholder roles. Preview changes before applying them. Seven-dimensional ratings come from a reviewer or host model, separate from browser checks.
 
 ## v1.8.0 Interactive architecture and product demos
 

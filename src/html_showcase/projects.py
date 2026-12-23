@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from .advisor import (ARCS, LOCKS, MODES, QUESTIONS, STAGES, changes, directions,
                       narrative, pages, questions, report, snapshot, storyboard)
+from . import director
 from .decks import normalize, plan
 from .designs import DESIGNS
 from .profiles import LAYOUTS, apply_settings, load_profile, profile_review, summary
@@ -26,11 +27,23 @@ OPS = {
     "approve_stage": ("记录用户对当前大纲、设计或成品的确认", "stage"),
     "lock_content": ("设置完整锁定列表，page:ID 锁定指定页，空数组解锁", "locks"),
     "verify_changes": ("检查候选稿与已保存稿件的差异，默认不写入", "data apply"),
+    "quality_cycle": ("逐轮评审。start 生成原稿截图，score 回传 cycle_id、review_id、ratings 和基于最佳稿的 patches，默认自动生成下一轮。status 恢复，apply 需用户确认最佳稿", "action cycle_id review_id ratings answers target max_rounds patches design scope auto stop_reason"),
+    "director_review": ("生成内部商业审查、排练、十问答辩和逐页截图。回传 review_id 与 ratings 完成七维评审", "screenshots review_id ratings answers"),
+    "optimize_project": ("预览优化与前后对比，patches 按页码指定。确认后传 candidate_id 和 apply=true", "scope design patches audit apply candidate_id"),
     "review_project": ("生成全稿预览和四项审阅，comments 接收真实评审意见", "comments audit"),
     "resume_project": ("恢复任务书、稿件、锁定、确认和下一步", ""),
     "deliver_project": ("按确认状态分别打包内部版和客户版，默认检查排版", "pdf audit"),
 }
 FIELDS = {
+    "action":{"type":"string","enum":["start","status","score","next","stop","apply"]},
+    "target":{"type":"integer","minimum":1,"maximum":100},
+    "max_rounds":{"type":"integer","minimum":1,"maximum":3},
+    "auto":{"type":"boolean"},
+    "scope":{"type":"string","enum":director.SCOPES},
+    "screenshots":{"type":"boolean"},
+    "answers":{"type":"object","description":"按 1–10 编号提供基于材料的模拟答复"},
+    "ratings":{"type":"object","description":"按 weights 七个维度分别传 {points,notes:[{page,reason,fix}]}，视觉专业度覆盖每页"},
+    "patches":{"type":"object","description":"页码字符串到字段修改的映射"},
     "mode": {"type":"string","enum":list(MODES)}, "stage":{"type":"string","enum":list(STAGES)},
     "design":{"type":"string","enum":list(DESIGNS)}, "narrative":{"type":"string","enum":list(ARCS)},
     "outline":{"type":["string","array"]},
@@ -82,6 +95,8 @@ def replace_deck(root,s,deck):
             raise ValueError("违反锁定项 "+str(check["violations"]))
         if old != deck:
             write(root/"versions"/(uuid4().hex+".json"),old)
+    s.pop("director",None)
+    s.pop("candidate",None)
     s["deck"] = deck
     s.pop("review",None)
     s["approved"] = []
@@ -127,6 +142,11 @@ def package(root,s,args):
                 notes="\n\n".join(f"## {i}. {p.get('title','')}\n\n{p.get('notes','')}"
                                      for i,p in enumerate(pages(s["deck"]),1))
                 write(directory/(stamp+"演讲稿.md"),notes)
+                if s.get("director"):
+                    folder_review=root/"reviews"/s["director"]["id"]
+                    if read(folder_review/"source.json")==dict(deck=s["deck"],brief=s["brief"],locks=s["locks"]):
+                        internal=read(folder_review/"director.json")
+                        write(directory/(stamp+"模拟答辩.md"), director.handout(internal))
             archive=folder/(stamp+label+".zip")
             with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED) as z:
                 for file in directory.iterdir():
@@ -277,10 +297,19 @@ def project(name,args):
         detail="\n\n"+json.dumps(summary(prefs),ensure_ascii=False,indent=2) if prefs else ""
         write(root/"DESIGN.md",f"# {DESIGNS[pick][0]} · {pick}\n\n建议主题　{DESIGNS[pick][1]}\n\n"+
               "\n".join(f"- {k}　{v}" for k,v in mix.items())+detail)
+    elif name=="quality_cycle":
+        from .quality import cycle_project
+        result=cycle_project(root,s,args)
+    elif name=="director_review":
+        result=director.review(root,s,args)
+    elif name=="optimize_project":
+        result=director.optimize(root,s,args)
     elif name=="review_project":
         gate(s,"design")
         preview=render(s,root/"previews/full.html",audit=args.get("audit",False))
         review=report(deck,b,args.get("comments",{}))
+        review["business_findings"]=director.inspect(deck,b)
+        review["rehearsal"]=director.pace(deck,b,s["locks"])
         if prefs:
             review["profile_differences"]=profile_review(deck,prefs)
         review["audit"]=preview.get("audit","未运行 Chrome")

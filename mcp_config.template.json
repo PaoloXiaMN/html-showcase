@@ -96,6 +96,9 @@
         "verify_changes": {
           "eager": true
         },
+        "quality_cycle": {"eager": true},
+        "director_review": {"eager": true},
+        "optimize_project": {"eager": true},
         "review_project": {
           "eager": true
         },

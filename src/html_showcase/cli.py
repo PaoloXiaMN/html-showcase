@@ -56,6 +56,8 @@ def cmd_project(args):
     params = {} if not args.data else (json.load(sys.stdin) if args.data=="-" else read_json(args.data))
     if args.deck:
         params["data"] = read_json(args.deck)
+        if args.operation=="start_project":
+            params.setdefault("title",params["data"]["title"])
         params.setdefault("base_dir", str(Path(args.deck).expanduser().resolve().parent))
     if args.profile:
         params["profile"]=args.profile

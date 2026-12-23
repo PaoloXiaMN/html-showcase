@@ -5,6 +5,18 @@ description: 科技商务提案、动态架构和截图热点演示。参考稿�
 
 # HTML Showcase — 咨询级商务演示、20 类自动图表与讲演动效规范
 
+## v1.9.1 多轮复评
+
+- 商业演示默认在定稿前走 quality_cycle，用户只要求渲染或跳过时遵循用户要求。先 start，默认 target=90、max_rounds=3。用 status 恢复。检查每一张 screens、稿件、任务书和原始证据。无法看图时保留待审状态。
+- 按下方七维标准用 score 传 cycle_id、review_id、ratings、answers 和 auto=false。逐页列证据与建议，独立评分，不凑目标分。ready 时按 priorities 从 best_data 提出 next 的 scope 和 patches，保护必要信息、来源、事实和客户边界。不使用无依据数字，不用改写掩盖证据缺口。缺材料或不能安全提升时用 stop 并写 stop_reason。
+- 每次 awaiting_review 继续读图和打分，直到达到目标、达到上限或停止。展示 report、best_preview 和缺失材料。仅用户明确同意后用 apply 传 cycle_id 和 review_id=best_id。报告仅供内部使用。
+
+## v1.9.0 商业演示设计总监
+
+- 商业提案进入审阅时调用 director_review。先用 review_project 检查常规项目。阅读稿件与任务书，并实际查看 screens 每一张 PNG，评估标题、远距离可读性、图表重点、留白、科技视觉、节奏与品牌。不具备读图条件时保持待审阅。不得将 Chrome 分数当作商业分。
+- 对照 score.weights 给出七项整数分，各项用 {points,notes:[{page,reason,fix}]} 列具体依据和建议，视觉专业度覆盖每一页。通过 director_review 回传 review_id 与 ratings，按角色和提案内容写 answers，键为 1–10 的字符串编号。未知事实标待确认，不编造财务、合规或客户数据。
+- 用 optimize_project 的 scope 选择 light、visual、business 或 full。商业改写先根据审阅意见生成 patches，例如 {"3":{"title":"新的结论"}}。遵守已有锁定，提供 comparison 供用户审阅，只有用户确认后才传 candidate_id 与 apply=true。改动后重新审阅。评审截图、模拟答辩和含讲稿的对比页只供内部使用。
+
 ## v1.8.0 动态架构与产品演示
 
 - 需要分步讲流程、架构或展示产品时，使用 stack、process、value-chain、workspace 或 product-focus，设 walkthrough=true。每页 2–5 个 items，每项 title、desc、detail。箭头按数组顺序连接。涉及部署请确认 boundary。要点在静态版会全部展开，detail 不得含内部讲稿或私密信息。

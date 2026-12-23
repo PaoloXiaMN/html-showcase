@@ -1,0 +1,36 @@
+name: Publish HTML Showcase v1.9.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.9.1.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'PaoloXiaMN/html-showcase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish tested snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git archive --format=zip --prefix=html-showcase-1.9.1/ -o html-showcase-1.9.1.zip "$GITHUB_SHA"
+          sha256sum html-showcase-1.9.1.zip > SHA256SUMS
+          sed 's|(v1.9.0.md)|(https://github.com/PaoloXiaMN/html-showcase/blob/v1.9.1/docs/v1.9.0.md)|g' docs/v1.9.1.md > notes.md
+          gh release create v1.9.1 html-showcase-1.9.1.zip SHA256SUMS --target "$GITHUB_SHA" --title "HTML Showcase v1.9.1 · 多轮复评与最佳稿保留" --notes-file notes.md
