@@ -5,12 +5,15 @@ on:
     paths: ['.github/workflows/release-v1.9.5-v1.9.6.yml']
 permissions:
   contents: read
+env:
+  V195: "2e63d621e1507b30ce828a577140933e0154b9ad"
 jobs:
   verify:
     if: github.repository == 'PaoloXiaMN/html-showcase'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
         version: ['1.9.5', '1.9.6']
     steps:
@@ -23,7 +26,7 @@ jobs:
           VERSION: ${{ matrix.version }}
         run: |
           set -euo pipefail
-          if [[ "$VERSION" == 1.9.5 ]]; then git checkout --detach HEAD^; fi
+          if [[ "$VERSION" == 1.9.5 ]]; then git checkout --detach "$V195"; fi
           python3 -c 'import json, os; assert json.load(open("plugin.json"))["version"] == os.environ["VERSION"]'
           python3 -B -m unittest discover -s tests
           python3 -B tests/run_editor_regression.py
@@ -50,7 +53,7 @@ jobs:
             latest=true
             title='原位编辑、拖拽对齐与本机草稿'
             if [[ "$v" == 1.9.5 ]]; then
-              rev="$(git rev-parse HEAD^)"
+              rev="$V195"
               latest=false
               title='交付检查与跨页版式核对'
             fi
