@@ -49,8 +49,6 @@ def _eval_formula(expr: str, env: Dict[str, float]) -> Tuple[float, Set[str]]:
             return _walk(node.body)
         if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
             return float(node.value)
-        if isinstance(node, ast.Num):  # Python 3.9 compatibility
-            return float(node.n)
         if isinstance(node, ast.BinOp) and type(node.op) in _BIN_OPS:
             left = _walk(node.left)
             right = _walk(node.right)
