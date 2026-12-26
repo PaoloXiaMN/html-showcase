@@ -2,7 +2,14 @@
 Install after content, before stage/motion initialization.
 """
 
+from .editor_blocks_js import BLOCKS_EDITOR
+from .editor_charts_js import CHARTS_EDITOR
+from .editor_layout_js import LAYOUT_EDITOR
+from .editor_sync_js import SYNC_EDITOR
+from .editor_gate_js import GATE_EDITOR
 from .ledger_editor import LEDGER_EDITOR
+from .editor_drafts import DRAFT_EDITOR
+from .editor_position import POSITION_EDITOR
 
 EDITOR = r"""<script id="hs-text-editor">
 (() => {
@@ -91,8 +98,14 @@ EDITOR = r"""<script id="hs-text-editor">
       #save{background:#1756c3;color:#fff;border-color:#1756c3;font-weight:600}
       #save:hover{background:#103e90}
       #exportJson{background:#eef4ff;color:#1756c3;border-color:#bfd3f8;font-weight:600}
+      #textField.inline{position:fixed;z-index:4;margin:0;padding:2px 4px;resize:none;border:2px solid #2563eb;box-shadow:0 4px 16px #0f172a22}
+      .guide{position:fixed;background:#e11d79;pointer-events:none;z-index:5}
+      #guideX{height:100vh;top:0;width:1px}
+      #guideY{width:100vw;left:0;height:1px}
+      #draftInfo{font-size:11px;overflow-wrap:anywhere}
       @media print{:host{display:none!important}}
     </style>
+    <i class="guide" id="guideX" hidden></i><i class="guide" id="guideY" hidden></i>
     <button id="open" title="编辑与排版 (E / I)">✎ 编辑与排版</button>
     <section hidden aria-label="编辑与排版">
       <header>
@@ -104,8 +117,13 @@ EDITOR = r"""<script id="hs-text-editor">
         </div>
       </header>
       <div id="gate" class="gate ok" hidden>✓ 排版合格</div>
-      <p id="hint">点选文字、卡片或图表标签直接改（回车可断行）；下方可改图表数字、打截图热点与微调版式。</p>
+      <p id="hint">双击文字原位编辑，单击在面板修改。Esc 取消，⌘ / Ctrl + 回车确认。</p>
       <textarea id="textField" hidden aria-label="修改选中文字" spellcheck="false"></textarea>
+      <div class="row" id="dragBar">
+        <label><input type="checkbox" id="dragMode"> 拖拽对齐</label>
+        <small>按 Alt 暂停吸附</small>
+        <button id="resetMoves" class="mini">复位本页</button>
+      </div>
       <div id="blockBar" class="box" hidden>
         <div class="box-title"><span id="blockLabel">积木操作</span><small id="blockCount"></small></div>
         <div class="row wrap">
@@ -174,6 +192,12 @@ EDITOR = r"""<script id="hs-text-editor">
         <summary>讲者备注（当页讲稿）</summary>
         <textarea id="noteField" aria-label="当页讲者备注" placeholder="补充本页口播提示（同步至演讲者视图）"></textarea>
       </details>
+      <div class="row wrap" style="margin-top:8px">
+        <label title="仅保存在当前浏览器，公用设备请关闭"><input type="checkbox" id="autosave"> 本机草稿</label>
+        <small id="draftInfo" role="status"></small>
+        <button id="recover" class="mini" hidden>下载草稿</button>
+        <button id="discard" class="mini" hidden>清除</button>
+      </div>
       <footer>
         <div class="row">
           <button id="undo" class="mini" type="button">撤销</button>
@@ -193,6 +217,8 @@ EDITOR = r"""<script id="hs-text-editor">
   let current = null, marked = null, activeBlock = null, activePinIdx = 0;
   let revision = 0, saved = 0, serial = 0, noteBefore = null, noteSlideIdx = 0;
 
+  $('#dragBar').hidden = !deck;
+""" + POSITION_EDITOR + DRAFT_EDITOR + r"""
   function activeSlide() {
     if (!deck) return null;
     return document.querySelector('.slide.active') || document.querySelector('.slide');
@@ -213,6 +239,7 @@ EDITOR = r"""<script id="hs-text-editor">
     past.push({...rec, from: revision, to: ++serial});
     future.length = 0;
     revision = serial;
+    queueDraft();
     status();
   }
 
@@ -233,531 +260,8 @@ EDITOR = r"""<script id="hs-text-editor">
     }
   }
 
-  // --- Repeatable Block Detection & Operations ---
-  function findRepeatableBlock(el) {
-    if (!el || !(el instanceof Element)) return null;
-    const specs = [
-      ['.deck-pills > .deck-pill', '标签胶囊', 8],
-      ['.dh-support > .dh-sup-item', '辅助指标', 5],
-      ['.sec-chapters > .sec-chap-item', '篇章导航', 6],
-      ['.biz-steps > div', '流程步骤', 5],
-      ['.biz-list > .biz-entry', '决策条目', 5],
-      ['.biz-stack > .biz-layer', '架构分层', 5],
-      ['.biz-screen > .biz-row', '界面要点', 5],
-      ['.biz-bars > div', '对比数据条', 5],
-      ['[data-card-grid] > .card', '内容卡片', 8],
-      ['.grid > .kpi-card', 'KPI 指标卡', 6],
-      ['.grid > .card', '卡片模块', 8],
-      ['tbody > tr', '表格数据行', 20],
-      ['ul.bullet-list > li', '列表要点', 12],
-      ['ul > li, ol > li', '列表项', 12],
-    ];
-    for (const [sel, label, max] of specs) {
-      const item = el.closest(sel);
-      if (item && item.parentElement && peers.has(item) && peers.has(item.parentElement)) {
-        return {item, parent: item.parentElement, label, max};
-      }
-    }
-    const sideCard = el.closest('.card');
-    if (sideCard && sideCard.parentElement && peers.has(sideCard) && peers.has(sideCard.parentElement)) {
-      const pStyle = sideCard.parentElement.getAttribute('style') || '';
-      if (pStyle.includes('flex-direction:column') && sideCard.parentElement.querySelectorAll(':scope > .card').length >= 1) {
-        return {item: sideCard, parent: sideCard.parentElement, label: '侧栏卡片', max: 6};
-      }
-    }
-    return null;
-  }
-
-  function updateBlockToolbar(el) {
-    activeBlock = findRepeatableBlock(el);
-    const bar = $('#blockBar');
-    document.querySelectorAll('[data-hs-block]').forEach(n => n.removeAttribute('data-hs-block'));
-    if (!activeBlock) {
-      bar.hidden = true;
-      return;
-    }
-    const {item, parent, label, max} = activeBlock;
-    item.setAttribute('data-hs-block', '');
-    const siblings = Array.from(parent.children);
-    const idx = siblings.indexOf(item);
-    bar.hidden = false;
-    $('#blockLabel').textContent = '积木 · ' + label;
-    $('#blockCount').textContent = (idx + 1) + ' / ' + siblings.length;
-    $('#blkAdd').disabled = siblings.length >= max;
-    $('#blkDel').disabled = siblings.length <= 1;
-    $('#blkUp').disabled = idx <= 0;
-    $('#blkDown').disabled = idx < 0 || idx >= siblings.length - 1;
-  }
-
-  function syncGridCountClass(parent, peerParent) {
-    if (!parent.classList.contains('grid') || parent.dataset.hsCols) return;
-    const n = parent.children.length;
-    if (parent.querySelector(':scope > .kpi-card')) {
-      const cols = Math.min(Math.max(n, 1), 4);
-      [parent, peerParent].forEach(p => {
-        if (!p) return;
-        p.classList.remove('grid-1', 'grid-2', 'grid-3', 'grid-4');
-        p.classList.add('grid-' + cols);
-      });
-    }
-  }
-
-  $('#blkAdd').onclick = () => {
-    if (!activeBlock) return;
-    finish();
-    const {item, parent} = activeBlock;
-    const peerItem = peers.get(item), peerParent = peers.get(parent);
-    if (!peerItem || !peerParent) return;
-    const clone = item.cloneNode(true);
-    TRANSIENT_ATTRS.forEach(a => clone.removeAttribute(a));
-    clone.querySelectorAll('*').forEach(n => TRANSIENT_ATTRS.forEach(a => n.removeAttribute(a)));
-    clone.classList.remove('step-hidden');
-    const peerClone = peerItem.cloneNode(true);
-    bindTree(clone, peerClone);
-    const run = forward => {
-      if (forward) {
-        item.after(clone);
-        peerItem.after(peerClone);
-        parent.dataset.hsStructEdited = '1';
-      } else {
-        clone.remove();
-        peerClone.remove();
-      }
-      syncGridCountClass(parent, peerParent);
-    };
-    run(true);
-    pushRecord({run});
-    mark(clone);
-    updateBlockToolbar(clone);
-    status();
-  };
-
-  $('#blkDel').onclick = () => {
-    if (!activeBlock) return;
-    const {item, parent} = activeBlock;
-    if (parent.children.length <= 1) return;
-    finish();
-    const peerItem = peers.get(item), peerParent = peers.get(parent);
-    const nextLive = item.nextElementSibling, nextPeer = peerItem.nextElementSibling;
-    const fallback = item.previousElementSibling || nextLive;
-    const run = forward => {
-      if (forward) {
-        item.remove();
-        peerItem.remove();
-        parent.dataset.hsStructEdited = '1';
-      } else {
-        parent.insertBefore(item, nextLive);
-        peerParent.insertBefore(peerItem, nextPeer);
-      }
-      syncGridCountClass(parent, peerParent);
-    };
-    run(true);
-    pushRecord({run});
-    mark(fallback);
-    updateBlockToolbar(fallback);
-    status();
-  };
-
-  function moveBlock(dir) {
-    if (!activeBlock) return;
-    const {item, parent} = activeBlock;
-    const peerItem = peers.get(item), peerParent = peers.get(parent);
-    const sib = dir < 0 ? item.previousElementSibling : item.nextElementSibling;
-    const peerSib = dir < 0 ? peerItem.previousElementSibling : peerItem.nextElementSibling;
-    if (!sib || !peerSib) return;
-    finish();
-    const run = forward => {
-      parent.dataset.hsStructEdited = '1';
-      const goUp = forward ? dir < 0 : dir > 0;
-      if (goUp) {
-        const prev = item.previousElementSibling, pPrev = peerItem.previousElementSibling;
-        if (prev && pPrev) { parent.insertBefore(item, prev); peerParent.insertBefore(peerItem, pPrev); }
-      } else {
-        const nxt = item.nextElementSibling, pNxt = peerItem.nextElementSibling;
-        if (nxt && pNxt) { nxt.after(item); pNxt.after(peerItem); }
-      }
-    };
-    run(true);
-    pushRecord({run});
-    mark(item);
-    updateBlockToolbar(item);
-    status();
-  }
-  $('#blkUp').onclick = () => moveBlock(-1);
-  $('#blkDown').onclick = () => moveBlock(1);
-
-  // --- Product Screenshot Hotspot Pin Placer ---
-  function syncPinControls() {
-    const pinBox = $('#pinBox');
-    const sl = activeSlide();
-    const photo = sl?.querySelector('.walk-photo');
-    const pins = photo ? Array.from(photo.querySelectorAll('.walk-pin')) : [];
-    if (!pins.length) {
-      pinBox.hidden = true;
-      return;
-    }
-    pinBox.hidden = false;
-    const pressedIdx = pins.findIndex(p => p.getAttribute('aria-pressed') === 'true');
-    if (pressedIdx >= 0) activePinIdx = pressedIdx;
-    if (activePinIdx >= pins.length) activePinIdx = 0;
-    const curPin = pins[activePinIdx];
-    const px = curPin.style.getPropertyValue('--x').trim() || '0%';
-    const py = curPin.style.getPropertyValue('--y').trim() || '0%';
-    $('#pinCoords').textContent = `#${activePinIdx + 1}: ${px}, ${py}`;
-    const list = $('#pinList');
-    list.innerHTML = '';
-    pins.forEach((p, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'mini' + (idx === activePinIdx ? ' active' : '');
-      btn.textContent = `热点 ${idx + 1}`;
-      btn.title = p.getAttribute('aria-label') || '';
-      btn.onclick = () => {
-        activePinIdx = idx;
-        p.click();
-        syncPinControls();
-      };
-      list.appendChild(btn);
-    });
-  }
-
-  function placeActivePinAt(photo, clientX, clientY) {
-    const pins = Array.from(photo.querySelectorAll('.walk-pin'));
-    const pin = pins[activePinIdx];
-    if (!pin) return;
-    const rect = photo.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const x = Math.round(Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100)) * 10) / 10;
-    const y = Math.round(Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100)) * 10) / 10;
-    mutateLayout([pin], () => {
-      [pin, peers.get(pin)].forEach(el => {
-        if (!el) return;
-        el.style.setProperty('--x', x + '%');
-        el.style.setProperty('--y', y + '%');
-      });
-      photo.style.setProperty('--origin', x + '% ' + y + '%');
-    });
-  }
-
-  // --- Chart Data Mini-Table Editor & Live Redraw ---
-  function getSlideChartState(sl) {
-    if (!sl) return null;
-    const sIdx = dataSlideIndexOf(sl);
-    // 1. Business comparison / insight horizontal bars (.biz-bars)
-    const bizBars = sl.querySelector('.biz-bars');
-    if (bizBars) {
-      const sObj = sIdx >= 0 ? initialPayload?.data?.slides?.[sIdx] : null;
-      const unit = sObj?.unit || '';
-      const rows = Array.from(bizBars.children).map(row => {
-        const bar = row.querySelector('.biz-bar');
-        const bEl = bar?.querySelector('b');
-        const clone = bar ? bar.cloneNode(true) : null;
-        clone?.querySelector('b')?.remove();
-        const num = parseFloat((bEl?.textContent || '0').replace(/,/g, '').replace(/[^0-9.-]/g, '')) || 0;
-        return {label: clone ? clone.textContent.trim() : '', value: num, row};
-      });
-      return {kind: 'biz-bars', rows, unit, sObj, sl};
-    }
-    // 2. Structured SVG/HTML charts from sObj.chart / sObj.diagram
-    if (sIdx < 0 || !initialPayload?.data?.slides?.[sIdx]) return null;
-    const sObj = initialPayload.data.slides[sIdx];
-    const specKey = sObj.chart ? 'chart' : (sObj.diagram ? 'diagram' : null);
-    if (!specKey) return null;
-    if (!chartDrafts.has(sIdx)) {
-      chartDrafts.set(sIdx, JSON.parse(JSON.stringify(sObj[specKey])));
-    }
-    const spec = chartDrafts.get(sIdx);
-    const listKey = Array.isArray(spec.items) ? 'items' : (Array.isArray(spec.stages) ? 'stages' : null);
-    if (listKey && spec[listKey].length && spec[listKey].every(it => typeof it === 'object' && ('value' in it))) {
-      return {kind: 'spec-items', sIdx, specKey, spec, listKey, sl};
-    }
-    if (Array.isArray(spec.points) && spec.points.length) {
-      return {kind: 'spec-points', sIdx, specKey, spec, sl};
-    }
-    return null;
-  }
-
-  function redrawBizBars(state) {
-    const {rows, unit, sObj, sl} = state;
-    const vals = rows.map(r => Math.max(0, Number(r.value) || 0));
-    const top = Math.max(...vals, 0) || 1;
-    rows.forEach((r, i) => {
-      const v = vals[i];
-      const fmt = Number.isInteger(v) ? v.toLocaleString('en-US') : String(v);
-      [r.row, peers.get(r.row)].forEach(domRow => {
-        if (!domRow) return;
-        const bar = domRow.querySelector('.biz-bar');
-        const trackFill = domRow.querySelector('.biz-track > div');
-        if (bar) {
-          const label = Array.from(bar.childNodes).find(n=>n.nodeType===3);
-          if (label) label.data = r.label;
-          bar.querySelector('b').textContent = fmt + unit;
-        }
-        if (trackFill) trackFill.style.width = (100 * v / top).toFixed(4) + '%';
-      });
-    });
-    if (sObj?.calculate === 'change' && vals.length === 2 && vals[0] > 0) {
-      const pct = ((vals[1] - vals[0]) / vals[0]) * 100;
-      const txt = ledgerNumber(pct,'+.1f') + '%';
-      const numEl = sl.querySelector('.biz-num');
-      [numEl, peers.get(numEl)].forEach(n => { if (n) n.textContent = txt; });
-    }
-  }
-
-  function fmtChartNum(v) {
-    if (Math.abs(v) >= 10000) return fixedEven(v/10000,1) + '万';
-    return ledgerNumber(v, Number.isInteger(v) ? ',' : ',.1f');
-  }
-
-  function redrawSvgBarIfApplicable(sl, spec, items) {
-    const svg = sl.querySelector('.slide-body svg');
-    if (!svg) return;
-    const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
-    const unit = spec.unit || '';
-    const vals = items.map(i => Number(i.value) || 0);
-    const maxVal = Math.max(...vals, Number(spec.target) || 0, 0) || 1;
-    const peak = Math.max(...vals);
-    function paintBar(rects, item, v) {
-      const main = rects?.[0];
-      if (!main) return;
-      const largest = v === peak && vals.indexOf(v) === vals.lastIndexOf(v);
-      const tone = String(item.tone || '').toLowerCase();
-      const color = ['danger','risk'].includes(tone) ? 'var(--danger)' :
-        ['warn','warning'].includes(tone) ? 'var(--warn)' :
-        item.highlight || (spec.highlight_max!==false && largest) ? 'var(--accent)' : 'var(--secondary)';
-      if (!item.color) main.setAttribute('fill', color);
-      main.setAttribute('fill-opacity', item.highlight || largest || tone ? '1' : vb[2]===860 ? '0.72' : '0.78');
-    }
-    const total = vals.reduce((s, v) => s + Math.max(0, v), 0) || 1;
-
-    // Horizontal bar chart signature: viewBox width 860 & .anim-bar-x rects
-    const hBars = Array.from(svg.querySelectorAll('rect.anim-bar-x'));
-    if (vb[2] === 860 && hBars.length >= items.length) {
-      const trackRects = Array.from(svg.querySelectorAll('rect[fill="var(--surface-alt)"]'));
-      const barArea = trackRects[0] ? parseFloat(trackRects[0].getAttribute('width') || '500') : 500;
-      const labelX = trackRects[0] ? parseFloat(trackRects[0].getAttribute('x') || '160') : 160;
-      const showShare = items.length >= 3 && unit.trim() !== '%' && !spec.hide_share;
-      [svg, peers.get(svg)].forEach(targetSvg => {
-        if (!targetSvg) return;
-        const texts = Array.from(targetSvg.querySelectorAll('text'));
-        const anims = Array.from(targetSvg.querySelectorAll('rect.anim-bar-x'));
-        // Group anim rects per row by y attribute
-        const target = targetSvg.querySelector('line[stroke="var(--warn)"]');
-        if (target && spec.target != null) {
-          const x = (labelX + barArea*Number(spec.target)/maxVal).toFixed(1);
-          target.setAttribute('x1',x); target.setAttribute('x2',x);
-        }
-        const byY = new Map();
-        anims.forEach(r => {
-          const yk = r.getAttribute('y');
-          if (!byY.has(yk)) byY.set(yk, []);
-          byY.get(yk).push(r);
-        });
-        const rowRects = Array.from(byY.values());
-        items.forEach((it, idx) => {
-          const v = vals[idx];
-          paintBar(rowRects[idx],it,v);
-          const bw = Math.max(3, (Math.max(v, 0) / maxVal) * barArea);
-          (rowRects[idx] || []).forEach(r => r.setAttribute('width', bw.toFixed(1)));
-          const lblNode = texts[idx * 2];
-          const valNode = texts[idx * 2 + 1];
-          if (lblNode) lblNode.textContent = it.label || '';
-          if (valNode) {
-            const share = (showShare && !it.hide_share) ? ` (${fixedEven(v / total * 100,0)}%)` : '';
-            valNode.textContent = (it.display || fmtChartNum(v) + unit) + share;
-            valNode.setAttribute('x', (labelX + barArea + 10).toFixed(1));
-          }
-        });
-      });
-      return;
-    }
-
-    // Vertical bar chart signature: viewBox 640x232 & .anim-bar-y rects
-    const vBars = Array.from(svg.querySelectorAll('rect.anim-bar-y'));
-    if (vb[2] === 640 && vBars.length >= items.length) {
-      const padT = 28, chartH = 232 - 28 - 38;
-      [svg, peers.get(svg)].forEach(targetSvg => {
-        if (!targetSvg) return;
-        const texts = Array.from(targetSvg.querySelectorAll('text'));
-        const anims = Array.from(targetSvg.querySelectorAll('rect.anim-bar-y'));
-        const target = targetSvg.querySelector('line[stroke="var(--warn)"]');
-        if (target && spec.target != null) {
-          const y = padT + chartH*(1-Number(spec.target)/maxVal);
-          target.setAttribute('y1',y); target.setAttribute('y2',y);
-          const caption = texts[items.length*2];
-          if (caption) {
-            caption.setAttribute('y', y-5);
-            caption.textContent = (spec.target_label || '目标')+' '+fmtChartNum(Number(spec.target))+unit;
-          }
-        }
-        const byX = new Map();
-        anims.forEach(r => {
-          const xk = r.getAttribute('x');
-          if (!byX.has(xk)) byX.set(xk, []);
-          byX.get(xk).push(r);
-        });
-        const colRects = Array.from(byX.values());
-        items.forEach((it, idx) => {
-          const v = vals[idx];
-          paintBar(colRects[idx],it,v);
-          const bh = (Math.max(v, 0) / maxVal) * chartH;
-          const y = padT + chartH - bh;
-          (colRects[idx] || []).forEach(r => {
-            r.setAttribute('y', y.toFixed(1));
-            r.setAttribute('height', Math.max(2, bh).toFixed(1));
-          });
-          const valNode = texts[idx * 2];
-          const lblNode = texts[idx * 2 + 1];
-          if (valNode) {
-            valNode.textContent = it.display || fmtChartNum(v) + unit;
-            valNode.setAttribute('y', (y - 6).toFixed(1));
-          }
-          if (lblNode) lblNode.textContent = it.label || '';
-        });
-      });
-    }
-  }
-
-  let lastChartSlideKey = '';
-  function syncChartControls(forceRebuild = false) {
-    const wrap = $('#chartWrap');
-    const container = $('#chartRows');
-    const sl = activeSlide();
-    const state = getSlideChartState(sl);
-    if (!state) {
-      wrap.hidden = true;
-      lastChartSlideKey = '';
-      return;
-    }
-    wrap.hidden = false;
-    const slideKey = (sl?.dataset.index || 'doc') + ':' + state.kind;
-    if (!forceRebuild && slideKey === lastChartSlideKey && container.contains(root.activeElement)) return;
-    lastChartSlideKey = slideKey;
-    container.innerHTML = '';
-
-    if (state.kind === 'biz-bars') {
-      state.rows.forEach((r, idx) => {
-        const div = document.createElement('div');
-        div.className = 'grid-row';
-        const lIn = document.createElement('input');
-        lIn.className = 'in';
-        lIn.style.flex = '1';
-        lIn.value = r.label;
-        const vIn = document.createElement('input');
-        vIn.className = 'in in-num';
-        vIn.type = 'number';
-        vIn.step = 'any';
-        vIn.min = '0';
-        vIn.value = String(r.value);
-        vIn.readOnly = isBound(state.sObj?.items?.[idx]?.value);
-        lIn.readOnly = isBound(state.sObj?.items?.[idx]?.title);
-        if (vIn.readOnly) vIn.title = '请在证据账本修改';
-        const commit = () => {
-          const prevL = r.label, prevV = r.value;
-          const nextL = lIn.value.trim() || prevL;
-          const nextV = Math.max(0, parseFloat(vIn.value) || 0);
-          if (prevL === nextL && prevV === nextV) return;
-          const run = fwd => {
-            state.rows[idx].label = fwd ? nextL : prevL;
-            state.rows[idx].value = fwd ? nextV : prevV;
-            r.row.parentElement.dataset.hsStructEdited = '1';
-            redrawBizBars(state);
-          };
-          run(true);
-          pushRecord({run});
-        };
-        lIn.onchange = commit;
-        vIn.onchange = commit;
-        div.append(lIn, vIn);
-        container.appendChild(div);
-      });
-    } else if (state.kind === 'spec-items') {
-      const items = state.spec[state.listKey];
-      items.forEach((it, idx) => {
-        const div = document.createElement('div');
-        div.className = 'grid-row';
-        const lIn = document.createElement('input');
-        lIn.className = 'in';
-        lIn.style.flex = '1';
-        lIn.value = String(it.label ?? it.title ?? '');
-        const vIn = document.createElement('input');
-        vIn.className = 'in in-num';
-        vIn.type = 'number';
-        vIn.step = 'any';
-        const isRef = typeof it.value === 'string' && it.value.startsWith('@');
-        vIn.value = isRef ? '' : String(it.value ?? 0);
-        if (isRef) {
-          vIn.placeholder = it.value;
-          vIn.readOnly = true;
-          vIn.title = '请在证据账本修改';
-        }
-        const commit = () => {
-          const before = JSON.stringify(items[idx]);
-          const nextLbl = lIn.value.trim();
-          const parsed = parseFloat(vIn.value);
-          const nextObj = {...items[idx]};
-          if ('title' in nextObj && !('label' in nextObj)) nextObj.title = nextLbl;
-          else nextObj.label = nextLbl;
-          if (Number.isFinite(parsed)) {
-            nextObj.value = parsed;
-            delete nextObj.display;
-          }
-          const after = JSON.stringify(nextObj);
-          if (before === after) return;
-          const run = fwd => {
-            items[idx] = JSON.parse(fwd ? after : before);
-            const resolved = expandLedger(state.spec,new Map(ledgerMeta.map(e=>[e.id,e])));
-            redrawSvgBarIfApplicable(sl, resolved, resolved[state.listKey]);
-          };
-          run(true);
-          pushRecord({run});
-        };
-        lIn.onchange = commit;
-        vIn.onchange = commit;
-        div.append(lIn, vIn);
-        container.appendChild(div);
-      });
-    } else if (state.kind === 'spec-points') {
-      state.spec.points.forEach((pt, idx) => {
-        const div = document.createElement('div');
-        div.className = 'grid-row';
-        const lIn = document.createElement('input');
-        lIn.className = 'in';
-        lIn.style.flex = '1';
-        lIn.value = String(pt.label || '');
-        const xIn = document.createElement('input');
-        xIn.className = 'in in-num';
-        xIn.style.width = '48px';
-        xIn.type = 'number';
-        xIn.min = '0'; xIn.max = '100';
-        xIn.value = String(pt.x ?? 50);
-        const yIn = document.createElement('input');
-        yIn.className = 'in in-num';
-        yIn.style.width = '48px';
-        yIn.type = 'number';
-        yIn.min = '0'; yIn.max = '100';
-        yIn.value = String(pt.y ?? 50);
-        const commit = () => {
-          const before = JSON.stringify(state.spec.points[idx]);
-          const nextObj = {
-            ...state.spec.points[idx],
-            label: lIn.value.trim() || state.spec.points[idx].label,
-            x: Math.max(0, Math.min(100, parseFloat(xIn.value) || 0)),
-            y: Math.max(0, Math.min(100, parseFloat(yIn.value) || 0)),
-          };
-          const after = JSON.stringify(nextObj);
-          if (before === after) return;
-          const run = fwd => { state.spec.points[idx] = JSON.parse(fwd ? after : before); };
-          run(true);
-          pushRecord({run});
-        };
-        lIn.onchange = commit; xIn.onchange = commit; yIn.onchange = commit;
-        div.append(lIn, xIn, yIn);
-        container.appendChild(div);
-      });
-    }
-  }
-
+""" + BLOCKS_EDITOR + r"""
+""" + CHARTS_EDITOR + r"""
 """ + LEDGER_EDITOR + r"""
   // --- Traceable Evidence Ledger (Facts) Inspector & Editor ---
   function pendingFactKeys() {
@@ -917,6 +421,19 @@ EDITOR = r"""<script id="hs-text-editor">
     }
   }
 
+  function inlineEdit(next) {
+    const b=next.el.getBoundingClientRect(), css=getComputedStyle(next.el);
+    const scale=b.width/(next.el.offsetWidth || b.width);
+    const size=Math.max(14,Math.min(72,parseFloat(css.fontSize)*scale || 16));
+    const width=Math.min(innerWidth-16,Math.max(140,b.width+12));
+    const height=Math.min(innerHeight-16,Math.max(42,b.height+12,size*1.5));
+    field.classList.add('inline');
+    Object.assign(field.style,{left:Math.max(8,Math.min(innerWidth-width-8,b.left-5))+'px',
+      top:Math.max(8,Math.min(innerHeight-height-8,b.top-5))+'px',width:width+'px',height:height+'px',
+      fontFamily:css.fontFamily,fontSize:size+'px',fontWeight:css.fontWeight,textAlign:css.textAlign,lineHeight:'1.2'});
+    field.focus({preventScroll:true});field.select();
+  }
+  field.addEventListener('blur',()=>{if (field.classList.contains('inline')) finish();});
   function finish(cancel = false) {
     if (!current) return;
     const ch = current;
@@ -931,317 +448,16 @@ EDITOR = r"""<script id="hs-text-editor">
       }});
     }
     current = null;
+    field.classList.remove('inline');
+    field.removeAttribute('style');
+    if (cancel) queueDraft();
     field.hidden = true;
     $('#hint').hidden = false;
     mark(null);
     status();
   }
 
-  // --- Per-Page Layout Controls & Undoable Element Snapshot ---
-  function snapEl(el) {
-    if (!el) return null;
-    const attrs = {};
-    for (const a of el.attributes) {
-      if (!TRANSIENT_ATTRS.has(a.name)) attrs[a.name] = a.value;
-    }
-    return {el, peer: peers.get(el), attrs};
-  }
-
-  function restoreSnap(snap) {
-    if (!snap) return;
-    for (const target of [snap.el, snap.peer]) {
-      if (!target) continue;
-      const keepActive = target === snap.el && target.classList.contains('active');
-      for (const a of Array.from(target.attributes)) {
-        if (TRANSIENT_ATTRS.has(a.name)) continue;
-        if (!(a.name in snap.attrs)) target.removeAttribute(a.name);
-      }
-      for (const [k, v] of Object.entries(snap.attrs)) {
-        target.setAttribute(k, v);
-      }
-      if (target === snap.peer) target.classList.remove('active');
-      else if (keepActive) target.classList.add('active');
-    }
-  }
-
-  function mutateLayout(targets, mutator) {
-    finish();
-    const list = targets.filter(Boolean);
-    const before = list.map(snapEl);
-    mutator();
-    const after = list.map(snapEl);
-    const changedAny = before.some((b, i) => JSON.stringify(b.attrs) !== JSON.stringify(after[i].attrs));
-    if (changedAny) {
-      pushRecord({run: fwd => (fwd ? after : before).forEach(restoreSnap)});
-    }
-    status();
-  }
-
-  function titleElOf(sl) {
-    return sl ? sl.querySelector('.cover-title, .slide-title, .sec-div-title, .biz-title') : document.querySelector('h1');
-  }
-
-  function syncLayoutControls() {
-    if (!deck) {
-      $('#layoutTitle').textContent = '页面排版微调';
-      $('#titleCtrl').hidden = true;
-      $('#toneBtn').hidden = true;
-      $('#splitRow').hidden = true;
-      $('#colsRow').hidden = true;
-      const z = parseFloat(document.body.dataset.hsDocZoom || '1');
-      $('#zoomRange').value = String(z);
-      $('#zoomVal').textContent = Math.round(z * 100) + '%';
-      $('#compactBtn').setAttribute('aria-pressed', String(document.body.dataset.hsDocCompact === '1'));
-      return;
-    }
-    const sl = activeSlide();
-    if (!sl) return;
-    const idx = parseInt(sl.dataset.index || '0', 10);
-    $('#layoutTitle').textContent = '第 ' + (idx + 1) + ' 页排版微调';
-    const rawZoom = parseFloat(sl.dataset.hsZoom || sl.style.getPropertyValue('--stage-zoom') || '1') || 1;
-    $('#zoomRange').value = String(rawZoom);
-    $('#zoomVal').textContent = Math.round(rawZoom * 100) + '%';
-
-    const tEl = titleElOf(sl);
-    $('#titleCtrl').hidden = !tEl;
-    if (tEl) {
-      const customPx = sl.dataset.hsTitlePx;
-      const curPx = customPx ? parseInt(customPx, 10) : Math.round(parseFloat(getComputedStyle(tEl).fontSize) || 33);
-      $('#titleVal').textContent = customPx ? (curPx + 'px') : ('默认 ' + curPx);
-    }
-
-    const isCompact = sl.classList.contains('slide-compact');
-    $('#compactBtn').setAttribute('aria-pressed', String(isCompact));
-
-    const splitGrid = sl.querySelector('[data-split-grid]');
-    $('#splitRow').hidden = !splitGrid;
-    if (splitGrid) {
-      $('#swapBtn').setAttribute('aria-pressed', String(splitGrid.dataset.hsSwap === '1'));
-      const curRatio = splitGrid.dataset.hsSplit || '';
-      root.querySelectorAll('#ratioBar button').forEach(b => b.classList.toggle('active', b.dataset.ratio === curRatio));
-    }
-
-    const cardGrid = sl.querySelector('[data-card-grid]') || sl.querySelector('.slide-body > .grid');
-    $('#colsRow').hidden = !cardGrid;
-    if (cardGrid) {
-      const m = (cardGrid.className.match(/grid-([234])/) || [])[1] || '';
-      root.querySelectorAll('#colsBar button').forEach(b => b.classList.toggle('active', b.dataset.cols === m));
-    }
-
-    const bridge = window.__hsDeck;
-    if (bridge && bridge.notesAllowed) {
-      notesWrap.hidden = false;
-      if (root.activeElement !== noteField) {
-        noteSlideIdx = bridge.cur();
-        noteField.value = bridge.getNote(noteSlideIdx);
-      }
-    } else {
-      notesWrap.hidden = true;
-    }
-  }
-
-  let zoomStartSnap = null;
-  $('#zoomRange').addEventListener('pointerdown', () => {
-    const target = deck ? activeSlide() : document.body;
-    zoomStartSnap = snapEl(target);
-  });
-  $('#zoomRange').addEventListener('input', () => {
-    const val = parseFloat($('#zoomRange').value);
-    $('#zoomVal').textContent = Math.round(val * 100) + '%';
-    if (!deck) {
-      [document.body, peers.get(document.body)].forEach(b => {
-        if (!b) return;
-        b.dataset.hsDocZoom = String(val);
-        b.style.zoom = String(val);
-      });
-      auditActive();
-      return;
-    }
-    const sl = activeSlide(), peer = peers.get(sl);
-    [sl, peer].forEach(el => {
-      if (!el) return;
-      el.dataset.hsZoom = String(val);
-      el.style.setProperty('--stage-zoom', String(val));
-    });
-    auditActive();
-  });
-  $('#zoomRange').addEventListener('change', () => {
-    const target = deck ? activeSlide() : document.body;
-    const afterSnap = snapEl(target);
-    if (zoomStartSnap && afterSnap && JSON.stringify(zoomStartSnap.attrs) !== JSON.stringify(afterSnap.attrs)) {
-      const b = zoomStartSnap, a = afterSnap;
-      pushRecord({run: fwd => restoreSnap(fwd ? a : b)});
-    }
-    zoomStartSnap = null;
-  });
-
-  function stepTitlePx(delta) {
-    const sl = activeSlide();
-    const tEl = titleElOf(sl);
-    if (!sl || !tEl) return;
-    const base = sl.dataset.hsTitlePx ? parseInt(sl.dataset.hsTitlePx, 10) : Math.round(parseFloat(getComputedStyle(tEl).fontSize) || 33);
-    const next = Math.max(22, Math.min(76, base + delta));
-    mutateLayout([sl], () => {
-      [sl, peers.get(sl)].forEach(el => {
-        if (!el) return;
-        el.dataset.hsTitlePx = String(next);
-        el.style.setProperty('--slide-title-px', next + 'px');
-      });
-    });
-  }
-  $('#titleDown').onclick = () => stepTitlePx(-2);
-  $('#titleUp').onclick = () => stepTitlePx(2);
-
-  $('#compactBtn').onclick = () => {
-    if (!deck) {
-      mutateLayout([document.body], () => {
-        const on = document.body.dataset.hsDocCompact !== '1';
-        [document.body, peers.get(document.body)].forEach(b => {
-          if (!b) return;
-          if (on) b.dataset.hsDocCompact = '1'; else delete b.dataset.hsDocCompact;
-          b.classList.toggle('doc-compact', on);
-        });
-      });
-      return;
-    }
-    const sl = activeSlide();
-    if (!sl) return;
-    mutateLayout([sl], () => {
-      const on = !sl.classList.contains('slide-compact');
-      [sl, peers.get(sl)].forEach(el => {
-        if (!el) return;
-        el.classList.toggle('slide-compact', on);
-        el.dataset.hsCompact = on ? '1' : '0';
-      });
-    });
-  };
-
-  $('#toneBtn').onclick = () => {
-    const sl = activeSlide();
-    if (!sl) return;
-    const foot = sl.querySelector('.slide-foot');
-    mutateLayout([sl, foot], () => {
-      const isHero = sl.classList.contains('data-hero');
-      const isSec = sl.classList.contains('slide-section');
-      const isBizDark = sl.classList.contains('biz-hero') || sl.classList.contains('biz-decision');
-      let nextTone = 'dark';
-      if (isHero) {
-        const toLight = !sl.classList.contains('data-hero-light');
-        nextTone = toLight ? 'light' : 'dark';
-        [sl, peers.get(sl)].forEach(el => el?.classList.toggle('data-hero-light', toLight));
-        [foot, peers.get(foot)].forEach(f => f?.classList.toggle('dark-foot', !toLight));
-      } else if (isSec) {
-        const toLight = !sl.classList.contains('slide-section-light');
-        nextTone = toLight ? 'light' : 'dark';
-        [sl, peers.get(sl)].forEach(el => el?.classList.toggle('slide-section-light', toLight));
-        [foot, peers.get(foot)].forEach(f => f?.classList.toggle('dark-foot', !toLight));
-      } else if (isBizDark) {
-        const toLight = !sl.classList.contains('biz-light');
-        nextTone = toLight ? 'light' : 'dark';
-        [sl, peers.get(sl)].forEach(el => el?.classList.toggle('biz-light', toLight));
-      } else {
-        const toDark = !sl.classList.contains('slide-dark');
-        nextTone = toDark ? 'dark' : 'light';
-        [sl, peers.get(sl)].forEach(el => el?.classList.toggle('slide-dark', toDark));
-        [foot, peers.get(foot)].forEach(f => f?.classList.toggle('dark-foot', toDark));
-      }
-      [sl, peers.get(sl)].forEach(el => { if (el) el.dataset.hsTone = nextTone; });
-    });
-  };
-
-  $('#swapBtn').onclick = () => {
-    const sl = activeSlide();
-    const sg = sl?.querySelector('[data-split-grid]');
-    if (!sg) return;
-    mutateLayout([sg], () => {
-      const on = sg.dataset.hsSwap !== '1';
-      [sg, peers.get(sg)].forEach(el => {
-        if (!el) return;
-        el.dataset.hsSwap = on ? '1' : '0';
-      });
-    });
-  };
-
-  root.querySelectorAll('#ratioBar button').forEach(btn => {
-    btn.onclick = () => {
-      const sl = activeSlide();
-      const sg = sl?.querySelector('[data-split-grid]');
-      if (!sg) return;
-      const ratio = btn.dataset.ratio;
-      const [a, b] = ratio.split(':').map(Number);
-      const isFlex = sg.dataset.splitGrid === 'flex';
-      mutateLayout([sg], () => {
-        [sg, peers.get(sg)].forEach(el => {
-          if (!el) return;
-          el.dataset.hsSplit = ratio;
-          if (isFlex) {
-            el.style.setProperty('--hs-flex-a', String(a));
-            el.style.setProperty('--hs-flex-b', String(b));
-          } else {
-            el.classList.remove('studio' + '-pair');
-            el.style.setProperty('--hs-split', a + 'fr ' + b + 'fr');
-          }
-        });
-      });
-    };
-  });
-
-  root.querySelectorAll('#colsBar button').forEach(btn => {
-    btn.onclick = () => {
-      const sl = activeSlide();
-      const cg = sl?.querySelector('[data-card-grid]') || sl?.querySelector('.slide-body > .grid');
-      if (!cg) return;
-      const cols = btn.dataset.cols;
-      mutateLayout([cg], () => {
-        [cg, peers.get(cg)].forEach(el => {
-          if (!el) return;
-          el.classList.remove('grid-1', 'grid-2', 'grid-3', 'grid-4');
-          el.classList.add('grid-' + cols);
-          el.dataset.hsCols = cols;
-        });
-      });
-    };
-  });
-
-  $('#layoutReset').onclick = () => {
-    if (!deck) {
-      mutateLayout([document.body], () => {
-        [document.body, peers.get(document.body)].forEach(b => {
-          if (!b) return;
-          delete b.dataset.hsDocZoom;
-          delete b.dataset.hsDocCompact;
-          b.style.removeProperty('zoom');
-          b.classList.remove('doc-compact');
-        });
-      });
-      return;
-    }
-    const sl = activeSlide();
-    if (!sl) return;
-    const sg = sl.querySelector('[data-split-grid]');
-    mutateLayout([sl, sg], () => {
-      [sl, peers.get(sl)].forEach(el => {
-        if (!el) return;
-        delete el.dataset.hsZoom;
-        delete el.dataset.hsTitlePx;
-        delete el.dataset.hsCompact;
-        el.style.removeProperty('--slide-title-px');
-        el.style.setProperty('--stage-zoom', '1');
-        el.classList.remove('slide-compact');
-      });
-      if (sg) {
-        [sg, peers.get(sg)].forEach(el => {
-          if (!el) return;
-          delete el.dataset.hsSwap;
-          delete el.dataset.hsSplit;
-          el.style.removeProperty('--hs-split');
-          el.style.removeProperty('--hs-flex-a');
-          el.style.removeProperty('--hs-flex-b');
-        });
-      }
-    });
-  };
-
+""" + LAYOUT_EDITOR + r"""
   // --- Speaker Notes Live Editing ---
   noteField.addEventListener('focus', () => {
     const bridge = window.__hsDeck;
@@ -1266,488 +482,15 @@ EDITOR = r"""<script id="hs-text-editor">
     }
   });
 
-  // --- Real-time Browser Layout Gate (Overflow, Orphan CJK & Pending Facts) ---
-  function orphanCheck(el, scale) {
-    if (!el) return null;
-    const txt = (el.innerText || '').trim();
-    if (txt.length < 8) return null;
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
-    const lines = [];
-    let node;
-    const tol = 10 * scale, bucket = 6 * scale;
-    while ((node = walker.nextNode())) {
-      const val = node.nodeValue || '';
-      for (let i = 0; i < val.length; i++) {
-        const ch = val[i];
-        if (/\s/.test(ch)) continue;
-        const rng = document.createRange();
-        rng.setStart(node, i);
-        rng.setEnd(node, i + 1);
-        const rect = rng.getBoundingClientRect();
-        if (!rect || rect.width === 0) continue;
-        const y = Math.round(rect.top / bucket) * bucket;
-        const cur = lines[lines.length - 1];
-        if (!cur || Math.abs(cur.y - y) > tol) lines.push({y, chars: ch});
-        else cur.chars += ch;
-      }
-    }
-    if (lines.length >= 2) {
-      const last = lines[lines.length - 1].chars.replace(/[，。！？：；、“”‘’（）《》「」【】.,!?:]/g, '');
-      if (last.length > 0 && last.length <= 2) return lines[lines.length - 1].chars;
-    }
-    return null;
-  }
-
-  function auditActive() {
-    const gate = $('#gate');
-    const pend = pendingFactKeys();
-    if (!deck) {
-      const hOver = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      gate.hidden = hOver <= 4 && !pend.length;
-      if (hOver > 4) {
-        gate.className = 'gate err';
-        gate.textContent = '✕ 横向溢出 +' + Math.round(hOver) + 'px';
-      } else if (pend.length) {
-        gate.className = 'gate warn';
-        gate.textContent = `⚠ 证据账本含 ${pend.length} 项待核实数据`;
-      }
-      return;
-    }
-    const sl = activeSlide();
-    if (!sl) return;
-    gate.hidden = false;
-    const stage = document.getElementById('deckStage');
-    const scale = stage ? ((stage.getBoundingClientRect().width / 1280) || 1) : 1;
-    const vOver = Math.max(0, sl.scrollHeight - sl.clientHeight);
-    const hOver = Math.max(0, sl.scrollWidth - sl.clientWidth);
-    const body = sl.querySelector('.slide-body, .biz-main, .dh-body, .sec-div-body');
-    const foot = sl.querySelector('.slide-foot');
-    const bOver = body ? Math.max(0, body.scrollHeight - body.clientHeight) : 0;
-    let fOver = 0;
-    if (body && foot) {
-      const footTop = foot.getBoundingClientRect().top;
-      Array.from(body.children).forEach(ch => {
-        const diff = (ch.getBoundingClientRect().bottom - footTop) / scale;
-        if (diff > 2) fOver = Math.max(fOver, Math.round(diff));
-      });
-    }
-    const maxV = Math.max(vOver, bOver, fOver);
-    sl.toggleAttribute('data-hs-overflow', maxV > 3 || hOver > 4);
-    if (maxV > 3) {
-      gate.className = 'gate err';
-      gate.textContent = '✕ 纵向溢出 +' + maxV + 'px · 请调小缩放或开紧凑留白';
-      return;
-    }
-    if (hOver > 4) {
-      gate.className = 'gate err';
-      gate.textContent = '✕ 横向溢出 +' + hOver + 'px';
-      return;
-    }
-    const orphan = orphanCheck(titleElOf(sl), scale);
-    if (orphan) {
-      gate.className = 'gate warn';
-      gate.textContent = '⚠ 标题孤字换行（末行“' + orphan + '”）· 点 A- 或回车断行';
-      return;
-    }
-    const chars = ((body ? body.innerText : sl.innerText) || '').replace(/\s+/g, '').length;
-    if (chars > 380) {
-      gate.className = 'gate warn';
-      gate.textContent = '⚠ 本页字数偏密（' + chars + ' 字 > 380 字）';
-      return;
-    }
-    if (pend.length) {
-      gate.className = 'gate warn';
-      gate.textContent = `✓ 本页排版合格 · ⚠ 证据账本 ${pend.length} 项待核实`;
-      return;
-    }
-    gate.className = 'gate ok';
-    gate.textContent = '✓ 本页排版门禁通过（' + chars + ' 字）';
-  }
-
-  // --- Structured DOM -> JSON Source Sync (Preserving Unedited {{fact}} / @fact Bindings) ---
-  function isBound(val) {
-    return typeof val === 'string' && (val.includes('{{') || val.startsWith('@'));
-  }
-
-  function readEl(rootEl, sel, oldVal) {
-    const n = rootEl.querySelector(sel);
-    if (!n) return undefined;
-    if (!n.dataset.hsEdited && !n.querySelector?.('[data-hs-edited]') && isBound(oldVal)) {
-      return oldVal;
-    }
-    return n.textContent.trim();
-  }
-
-  function buildSyncedPayload(restoreAssets = false) {
-    const tag = source.querySelector('#hs-source-data');
-    if (!tag) return null;
-    let payload;
-    try { payload = JSON.parse(tag.textContent); } catch (e) { return null; }
-    const data = payload.data;
-    if (!data || typeof data !== 'object') return null;
-    if (factsDraft) {
-      data.facts = JSON.parse(JSON.stringify(factsDraft));
-      payload.ledger = ledgerMeta;
-      // A direct text edit detaches just that saved text node from its template.
-      for (const {el,key} of boundNodes) {
-        payload.bindings[key] = el.dataset.hsEdited ? null : initialPayload.bindings[key];
-      }
-    }
-
-    if (deck && Array.isArray(data.slides)) {
-      const domSlides = Array.from(document.querySelectorAll('.slide'));
-      const autoCover = Boolean(data.slides.length && data.slides[0].layout !== 'cover' && !data.omit_cover);
-      const bridge = window.__hsDeck;
-
-      domSlides.forEach((sl, domIdx) => {
-        if (autoCover && domIdx === 0) {
-          const tKey = 'cover_title' in data ? 'cover_title' : 'title';
-          const ct = readEl(sl, '.cover-title', data[tKey]);
-          if (ct !== undefined) data[tKey] = ct;
-          const cs = readEl(sl, '.cover-sub', data.subtitle);
-          if (cs !== undefined) data.subtitle = cs;
-          const ce = readEl(sl, '.cover-brand > span:last-child', data.tag);
-          if (ce !== undefined && data.tag) data.tag = ce;
-          const pillWrap = sl.querySelector('.deck-pills');
-          if (pillWrap && (pillWrap.dataset.hsStructEdited || pillWrap.querySelector('[data-hs-edited]'))) {
-            data.pills = Array.from(pillWrap.querySelectorAll('.deck-pill')).map(p => p.textContent.trim()).filter(Boolean);
-          }
-          if (bridge && bridge.notesAllowed && (!isBound(data.cover_notes))) {
-            const n0 = bridge.getNote(0);
-            if (n0 || 'cover_notes' in data) data.cover_notes = n0;
-          }
-          return;
-        }
-        const sIdx = domIdx - (autoCover ? 1 : 0);
-        const sObj = data.slides[sIdx];
-        if (!sObj || typeof sObj !== 'object') return;
-        const lay = (sObj.layout || 'content').toLowerCase();
-
-        if (sl.dataset.hsZoom) sObj.zoom = Number(parseFloat(sl.dataset.hsZoom).toFixed(3));
-        else delete sObj.zoom;
-        if (sl.dataset.hsTitlePx) sObj.title_px = parseInt(sl.dataset.hsTitlePx, 10);
-        else delete sObj.title_px;
-        if (sl.dataset.hsCompact === '1') sObj.compact = true;
-        else if (sl.dataset.hsCompact === '0') delete sObj.compact;
-
-        const sg = sl.querySelector('[data-split-grid]');
-        if (sg) {
-          if (sg.dataset.hsSwap === '1') sObj.swap_cols = true;
-          else if (sg.dataset.hsSwap === '0') delete sObj.swap_cols;
-          if (sg.dataset.hsSplit) sObj.split_ratio = sg.dataset.hsSplit;
-        }
-        const cg = sl.querySelector('[data-card-grid]') || sl.querySelector('.slide-body > .grid');
-        if (cg && cg.dataset.hsCols && sl.querySelector('[data-card-grid]')) sObj.cards_layout = cg.dataset.hsCols;
-
-        if (sl.dataset.hsTone) {
-          const darkByDefault = ['data-hero', 'full-data', 'hero-metric', 'section', 'section-divider', 'divider', 'chapter', 'hero-stage', 'decision'].includes(lay);
-          if (darkByDefault) sObj.light = sl.dataset.hsTone === 'light';
-          else if (lay !== 'cover' && lay !== 'closing') sObj.dark = sl.dataset.hsTone === 'dark';
-        }
-
-        if (chartDrafts.has(sIdx)) {
-          const specKey = sObj.chart ? 'chart' : (sObj.diagram ? 'diagram' : null);
-          if (specKey) sObj[specKey] = JSON.parse(JSON.stringify(chartDrafts.get(sIdx)));
-        }
-
-        if (bridge && bridge.notesAllowed && !isBound(sObj.notes)) {
-          const nv = bridge.getNote(domIdx);
-          if (nv || 'notes' in sObj) sObj.notes = nv;
-        }
-
-        if (lay === 'cover') {
-          const tKey = 'cover_title' in sObj ? 'cover_title' : 'title';
-          const ct = readEl(sl, '.cover-title', sObj[tKey]);
-          if (ct !== undefined) sObj[tKey] = ct;
-          const cs = readEl(sl, '.cover-sub', sObj.subtitle);
-          if (cs !== undefined) sObj.subtitle = cs;
-          const ce = readEl(sl, '.cover-brand > span:last-child', sObj.eyebrow);
-          if (ce !== undefined) sObj.eyebrow = ce;
-          const pillWrap = sl.querySelector('.deck-pills');
-          if (pillWrap && (pillWrap.dataset.hsStructEdited || pillWrap.querySelector('[data-hs-edited]'))) {
-            sObj.pills = Array.from(pillWrap.querySelectorAll('.deck-pill')).map(p => p.textContent.trim()).filter(Boolean);
-          }
-        } else if (sl.classList.contains('biz')) {
-          const bt = readEl(sl, '.biz-title', sObj.title);
-          if (bt !== undefined) sObj.title = bt;
-          const bc = readEl(sl, '.biz-copy', sObj.subtitle);
-          if (bc !== undefined && ('subtitle' in sObj || bc)) sObj.subtitle = bc;
-          const bsub = readEl(sl, '.biz-sub', sObj.caption);
-          if (bsub !== undefined && ('caption' in sObj || bsub)) sObj.caption = bsub;
-          const btag = readEl(sl, '.biz-tag', sObj.eyebrow);
-          if (btag !== undefined && 'eyebrow' in sObj) sObj.eyebrow = btag;
-          const bnum = readEl(sl, '.biz-num', sObj.value);
-          if (bnum !== undefined && !sObj.calculate && ('value' in sObj)) sObj.value = bnum;
-          const st = readEl(sl, '.biz-screen h3', sObj.screen_title);
-          if (st !== undefined && ('screen_title' in sObj || st)) sObj.screen_title = st;
-
-          if (Array.isArray(sObj.items) && sObj.walkthrough) {
-            const pins = Array.from(sl.querySelectorAll('.walk-pin'));
-            const nodes = Array.from(sl.querySelectorAll('.walk-node'));
-            const facts = Array.from(sl.querySelectorAll('.walk-fact'));
-            sObj.items = sObj.items.map((orig, i) => {
-              const next = {...orig};
-              if (pins[i]) {
-                const px = parseFloat(pins[i].style.getPropertyValue('--x'));
-                const py = parseFloat(pins[i].style.getPropertyValue('--y'));
-                if (Number.isFinite(px)) next.x = px;
-                if (Number.isFinite(py)) next.y = py;
-              }
-              if (nodes[i]) {
-                const stEl = nodes[i].querySelector('strong'), spEl = nodes[i].querySelector('span');
-                if (stEl?.dataset.hsEdited) next.title = stEl.textContent.trim();
-                if (spEl?.dataset.hsEdited) next.desc = spEl.textContent.trim();
-              }
-              if (facts[i] && (facts[i].dataset.hsEdited || facts[i].querySelector('[data-hs-edited]'))) {
-                const stEl = facts[i].querySelector('strong');
-                if (stEl?.dataset.hsEdited) {
-                  next.title = stEl.textContent.replace(/^\d+\s*/, '').trim() || next.title;
-                }
-                const clone = facts[i].cloneNode(true);
-                clone.querySelector('strong')?.remove();
-                const det = clone.textContent.trim();
-                if (det) next.detail = det;
-              }
-              return next;
-            });
-          } else if (Array.isArray(sObj.items) && !sObj.walkthrough) {
-            const oldItems = sObj.items;
-            const entryEls = sl.querySelectorAll('.biz-entry');
-            const layerEls = sl.querySelectorAll('.biz-layer');
-            const rowEls = sl.querySelectorAll('.biz-row');
-            const barWrap = sl.querySelector('.biz-bars');
-            const barEls = barWrap ? barWrap.querySelectorAll(':scope > div') : [];
-            if (entryEls.length) {
-              sObj.items = Array.from(entryEls).slice(0, 5).map((e, i) => {
-                const base = {...(oldItems[i] || oldItems[oldItems.length - 1] || {})};
-                const idTxt = readEl(e, '.biz-id', base.label);
-                const tTxt = readEl(e, 'strong', base.title);
-                base.title = tTxt || base.title || '要点';
-                if (e.dataset.hsEdited || !isBound(base.desc)) {
-                  const clone = e.cloneNode(true);
-                  clone.querySelectorAll('.biz-id, strong').forEach(x => x.remove());
-                  base.desc = clone.textContent.trim();
-                }
-                if ('label' in base && idTxt) base.label = idTxt;
-                return base;
-              });
-            } else if (layerEls.length) {
-              sObj.items = Array.from(layerEls).slice(0, 5).map((e, i) => {
-                const base = {...(oldItems[i] || oldItems[oldItems.length - 1] || {})};
-                base.title = readEl(e, 'b', base.title) || base.title || '层级';
-                if (e.dataset.hsEdited || !isBound(base.desc)) {
-                  const clone = e.cloneNode(true);
-                  clone.querySelectorAll('b').forEach(x => x.remove());
-                  base.desc = clone.textContent.trim();
-                }
-                return base;
-              });
-            } else if (rowEls.length) {
-              sObj.items = Array.from(rowEls).slice(0, 5).map((e, i) => {
-                const base = {...(oldItems[i] || oldItems[oldItems.length - 1] || {})};
-                base.title = readEl(e, 'b', base.title) || base.title || '模块';
-                const d = readEl(e, 'span', base.desc);
-                if (d !== undefined) base.desc = d;
-                return base;
-              });
-            } else if (barEls.length && (barWrap.dataset.hsStructEdited || barWrap.querySelector('[data-hs-edited]'))) {
-              sObj.items = Array.from(barEls).slice(0, 5).map((e, i) => {
-                const base = {...(oldItems[i] || oldItems[oldItems.length - 1] || {value: 0})};
-                const bar = e.querySelector('.biz-bar');
-                if (bar) {
-                  const clone = bar.cloneNode(true);
-                  const bEl = clone.querySelector('b');
-                  const numRaw = bEl ? bEl.textContent : '';
-                  if (bEl) bEl.remove();
-                  if (!isBound(base.title)) base.title = clone.textContent.trim() || base.title || '指标';
-                  const parsed = parseFloat(numRaw.replace(/,/g, '').replace(/[^0-9.-]/g, ''));
-                  if (!isBound(base.value) && Number.isFinite(parsed) && parsed >= 0) base.value = parsed;
-                }
-                return base;
-              });
-            }
-          }
-        } else if (sl.classList.contains('data-hero')) {
-          const de = readEl(sl, '.dh-eyebrow', sObj.eyebrow);
-          if (de !== undefined && 'eyebrow' in sObj) sObj.eyebrow = de;
-          const kKey = ('lead' in sObj && !('kicker' in sObj)) ? 'lead' : 'kicker';
-          const dk = readEl(sl, '.dh-kicker', sObj[kKey]);
-          if (dk !== undefined) sObj[kKey] = dk;
-          const cKey = ('claim' in sObj || !('title' in sObj)) ? 'claim' : 'title';
-          const dc = readEl(sl, '.dh-claim', sObj[cKey]);
-          if (dc !== undefined) sObj[cKey] = dc;
-          const oldM = (typeof sObj.metric === 'object' && sObj.metric) ? sObj.metric : {value: sObj.metric};
-          const dv = readEl(sl, '.dh-value', oldM.value);
-          if (dv !== undefined) {
-            if (typeof sObj.metric !== 'object' || !sObj.metric) sObj.metric = {value: dv};
-            else sObj.metric.value = dv;
-            const du = readEl(sl, '.dh-unit', sObj.metric.unit);
-            if (du !== undefined) sObj.metric.unit = du;
-            const dl = readEl(sl, '.dh-label', sObj.metric.label);
-            if (dl !== undefined) sObj.metric.label = dl;
-            const dd = readEl(sl, '.dh-main .badge', sObj.metric.delta);
-            if (dd !== undefined) sObj.metric.delta = dd;
-          }
-          const supEls = sl.querySelectorAll('.dh-sup-item');
-          if (supEls.length) {
-            const oldSup = Array.isArray(sObj.support) ? sObj.support : [];
-            sObj.support = Array.from(supEls).slice(0, 5).map((e, i) => {
-              const prev = typeof oldSup[i] === 'object' ? oldSup[i] : {};
-              return {
-                ...prev,
-                value: readEl(e, '.dh-sup-val', prev.value) ?? '',
-                label: readEl(e, '.dh-sup-label', prev.label) ?? '',
-                ...(e.querySelector('.dh-sup-note') ? {note: readEl(e, '.dh-sup-note', prev.note)} : {})
-              };
-            });
-          }
-        } else if (sl.classList.contains('slide-section')) {
-          const st = readEl(sl, '.sec-div-title', sObj.title);
-          if (st !== undefined) sObj.title = st;
-          const sKey = ('lead' in sObj && !('subtitle' in sObj)) ? 'lead' : 'subtitle';
-          const ss = readEl(sl, '.sec-div-sub', sObj[sKey]);
-          if (ss !== undefined) sObj[sKey] = ss;
-          const se = readEl(sl, '.sec-div-kicker > span:last-child', sObj.eyebrow);
-          if (se !== undefined && 'eyebrow' in sObj) sObj.eyebrow = se;
-        } else if (lay === 'closing') {
-          const ct = readEl(sl, '.slide-title, .cover-title', sObj.title);
-          if (ct !== undefined) sObj.title = ct;
-          const cs = readEl(sl, '.cover-sub', sObj.subtitle);
-          if (cs !== undefined) sObj.subtitle = cs;
-          const ce = readEl(sl, '.slide-eyebrow', sObj.eyebrow);
-          if (ce !== undefined && 'eyebrow' in sObj) sObj.eyebrow = ce;
-        } else {
-          const st = readEl(sl, '.slide-title', sObj.title);
-          if (st !== undefined) sObj.title = st;
-          const se = readEl(sl, '.slide-eyebrow', sObj.eyebrow);
-          if (se !== undefined) sObj.eyebrow = se;
-          const lKey = ('subtitle' in sObj && !('lead' in sObj)) ? 'subtitle' : 'lead';
-          const sLead = readEl(sl, '.slide-lead', sObj[lKey]);
-          if (sLead !== undefined) sObj[lKey] = sLead;
-          const tc = readEl(sl, '.tldr-body', sObj.callout);
-          if (tc !== undefined) sObj.callout = tc;
-
-          const kpiEls = sl.querySelectorAll('.slide-body .kpi-card');
-          if (kpiEls.length && Array.isArray(sObj.metrics)) {
-            const oldM = sObj.metrics;
-            sObj.metrics = Array.from(kpiEls).map((k, i) => {
-              const base = {...(oldM[i] || oldM[oldM.length - 1] || {})};
-              base.label = readEl(k, '.kpi-label', base.label) ?? '';
-              base.value = readEl(k, '.kpi-value', base.value) ?? '';
-              const d = readEl(k, '.kpi-footer .badge', base.delta);
-              if (d !== undefined) base.delta = d;
-              const n = readEl(k, '.kpi-footer > span:not(.badge)', base.note);
-              if (n !== undefined) base.note = n;
-              return base;
-            });
-          }
-
-          if (Array.isArray(sObj.cards) && sObj.cards.length) {
-            const gridCards = sl.querySelectorAll('[data-card-grid] > .card');
-            const sideCards = !gridCards.length ? sl.querySelectorAll('div[style*="flex-direction:column"] > .card') : [];
-            const cardEls = gridCards.length ? gridCards : sideCards;
-            if (cardEls.length) {
-              const oldC = sObj.cards;
-              sObj.cards = Array.from(cardEls).map((c, i) => {
-                const base = {...(oldC[i] || oldC[oldC.length - 1] || {})};
-                const t = readEl(c, '.card-title > span:first-child', base.title);
-                if (t !== undefined) base.title = t;
-                const b = readEl(c, '.card-body', base.body);
-                if (b !== undefined) base.body = b;
-                const k = readEl(c, '.card-kicker', base.eyebrow);
-                if (k !== undefined) base.eyebrow = k;
-                const bg = readEl(c, '.card-title .badge', base.badge);
-                if (bg !== undefined) base.badge = bg;
-                const ft = readEl(c, '.card-end', base.footer);
-                if (ft !== undefined) base.footer = ft;
-                const ul = c.querySelector('ul.bullet-list');
-                if (ul && (ul.dataset.hsStructEdited || ul.querySelector('[data-hs-edited]'))) {
-                  base.bullets = Array.from(ul.querySelectorAll(':scope > li')).map(li => li.textContent.trim());
-                }
-                return base;
-              });
-            }
-          }
-
-          if (Array.isArray(sObj.bullets)) {
-            const topLis = Array.from(sl.querySelectorAll('.slide-body ul.bullet-list > li'))
-              .filter(li => !li.closest('[data-card-grid]') && !(Array.isArray(sObj.cards) && sObj.cards.length && li.closest('div[style*="flex-direction:column"]')));
-            if (topLis.length) {
-              const ul = topLis[0].parentElement;
-              if (ul?.dataset.hsStructEdited) {
-                sObj.bullets = topLis.map(li => li.textContent.trim());
-              } else {
-                sObj.bullets = topLis.map((li, i) => (!li.dataset.hsEdited && isBound(sObj.bullets[i])) ? sObj.bullets[i] : li.textContent.trim());
-              }
-            }
-          }
-
-          const tbl = sl.querySelector('.slide-body table');
-          if (tbl && sObj.table) {
-            const tbody = tbl.querySelector('tbody');
-            if (tbl.querySelector('[data-hs-edited]') || tbody?.dataset.hsStructEdited) {
-              const cols = Array.from(tbl.querySelectorAll('thead th')).map(th => th.textContent.trim());
-              const rows = Array.from(tbl.querySelectorAll('tbody tr')).map(tr =>
-                Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim())
-              );
-              if (cols.length) sObj.table.columns = cols;
-              if (rows.length) sObj.table.rows = rows;
-            }
-          }
-        }
-      });
-    } else if (!deck) {
-      const h1 = readEl(document, '.hero h1', data.title);
-      if (h1 !== undefined && 'title' in data) data.title = h1;
-      const hs = readEl(document, '.hero-sub', data.subtitle);
-      if (hs !== undefined && ('subtitle' in data || hs)) data.subtitle = hs;
-    }
-
-    if (restoreAssets) {
-      const uris = Array.from(document.querySelectorAll('img[src^="data:"]')).map(im => im.getAttribute('src'));
-      let cursor = 0;
-      const walk = obj => {
-        if (Array.isArray(obj)) return obj.map(walk);
-        if (obj && typeof obj === 'object') {
-          const out = {};
-          for (const [k, v] of Object.entries(obj)) out[k] = walk(v);
-          return out;
-        }
-        if (obj === '__HS_EMBEDDED_ASSET__') return uris[Math.min(cursor++, Math.max(0, uris.length - 1))] || '';
-        return obj;
-      };
-      payload.data = walk(payload.data);
-    }
-    return payload;
-  }
-
-  function flushSourceBeforeSave() {
-    const payload = buildSyncedPayload(false);
-    const tag = source.querySelector('#hs-source-data');
-    if (payload && tag) {
-      tag.textContent = JSON.stringify(payload)
-        .replace(/</g, '\\u003c')
-        .replace(/url\(/gi, 'url\\u0028');
-    }
-    const bridge = window.__hsDeck;
-    if (deck && bridge && bridge.notesAllowed) {
-      const count = document.querySelectorAll('.slide').length;
-      const arr = Array.from({length: count}, (_, i) => bridge.getNote(i));
-      const encoded = JSON.stringify(arr).replace(/</g, '\\u003c');
-      source.querySelectorAll('body > script').forEach(sc => {
-        if (sc.textContent.includes('/*HS_NOTES*/')) {
-          sc.textContent = sc.textContent.replace(/var notes = \[[\s\S]*?\];\/\*HS_NOTES\*\//, () => 'var notes = ' + encoded + ';/*HS_NOTES*/');
-        }
-      });
-    }
-  }
-
+""" + GATE_EDITOR + r"""
+""" + SYNC_EDITOR + r"""
   function toggle(on, openFacts = false) {
     finish();
     panel.hidden = !on;
     open.hidden = on;
     host.classList.remove('low');
     document.body.toggleAttribute('data-hs-editing', on);
+    document.body.toggleAttribute('data-hs-drag', on && $('#dragMode').checked);
     if (!on) {
       document.querySelectorAll('[data-hs-overflow],[data-hs-block]').forEach(n => {
         n.removeAttribute('data-hs-overflow');
@@ -1765,7 +508,7 @@ EDITOR = r"""<script id="hs-text-editor">
   $('#move').onclick = () => host.classList.toggle('low');
   open.onclick = () => toggle(true);
   $('#done').onclick = () => toggle(false);
-  field.oninput = () => { applyText(current, field.value); status(); };
+  field.oninput = () => { applyText(current, field.value); queueDraft(); status(); };
 
   function historyStep(back) {
     finish();
@@ -1773,6 +516,7 @@ EDITOR = r"""<script id="hs-text-editor">
     if (!rec) return;
     rec.run(!back);
     revision = back ? rec.from : rec.to;
+    queueDraft();
     (back ? future : past).push(rec);
     updateBlockToolbar(marked);
     syncChartControls(true);
@@ -1790,13 +534,23 @@ EDITOR = r"""<script id="hs-text-editor">
     setTimeout(() => URL['revokeObjectURL'](link.href), 60000);
   }
 
+  function snapshotHtml() {
+    const old=srcTagInit?.textContent;
+    try {
+      flushSourceBeforeSave();
+      return '<!DOCTYPE html>\n'+source.outerHTML;
+    } finally {
+      if (srcTagInit) srcTagInit.textContent=old;
+    }
+  }
   function save() {
     if ($('#factsRows').contains(root.activeElement)) root.activeElement.blur();
     finish();
-    flushSourceBeforeSave();
-    const blob = new Blob(['<!DOCTYPE html>\n', source.outerHTML], {type: 'text/html;charset=utf-8'});
+    const blob = new Blob([snapshotHtml()], {type: 'text/html;charset=utf-8'});
     downloadBlob(blob, '.html');
     saved = revision;
+    clearTimeout(draftTimer);
+    if (owned) clearDraft();
     status();
   }
   $('#save').onclick = save;
@@ -1822,7 +576,22 @@ EDITOR = r"""<script id="hs-text-editor">
     if (dirty()) { e.preventDefault(); e.returnValue = ''; }
   });
 
+  window.addEventListener('dblclick', e=>{
+    if (e.target===host || drag || document.body.matches('.inking,.jump-open,.blackout-on') ||
+        e.target.closest?.('a,button,.walk-photo,[contenteditable]')) return;
+    const next=identify(e);
+    if (!next) return;
+    e.preventDefault();e.stopImmediatePropagation();
+    if (panel.hidden) toggle(true);
+    if (current?.el!==next.el) {
+      finish(); current=next; mark(next.el); updateBlockToolbar(next.el);
+      field.value=next.before; field.hidden=false; $('#hint').hidden=true;
+    }
+    inlineEdit(current);
+  },true);
+
   window.addEventListener('click', e => {
+    if (suppressClick && e.target !== host) {e.preventDefault();e.stopImmediatePropagation();return;}
     if (panel.hidden || e.target === host) return;
     // Hotspot pin selection or click-to-place on product screenshot (.walk-photo)
     if (e.target instanceof Element) {
@@ -1865,6 +634,9 @@ EDITOR = r"""<script id="hs-text-editor">
 
   window.addEventListener('keydown', e => {
     const key = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    if (drag && key==='escape') {
+      endDrag(true); e.preventDefault(); e.stopImmediatePropagation();return;
+    }
     if (e.isComposing || e.keyCode === 229) {
       if (e.target === host) e.stopImmediatePropagation();
       return;
@@ -1896,6 +668,7 @@ EDITOR = r"""<script id="hs-text-editor">
     style.textContent = `
       @media screen {
         [data-hs-editing] :is(h1,h2,h3,p,li,td,th,span,strong,b,svg text):hover { cursor:text; outline:1px dashed #4385ef }
+        [data-hs-drag] :is(${movable.join(',')}){cursor:move!important;touch-action:none;user-select:none}
         [data-hs-editing] .walk-photo { cursor:crosshair }
         [data-hs-block] { outline:1px dashed #93c5fd; outline-offset:4px }
         [data-hs-picked] { outline:2px solid #2563eb!important; outline-offset:3px }
@@ -1915,6 +688,7 @@ EDITOR = r"""<script id="hs-text-editor">
     }
     document.head.append(style);
     document.body.append(host);
+    initDraft();
   });
 })();
 </script>"""

@@ -1,0 +1,65 @@
+name: Test and publish HTML Showcase v1.9.5 and v1.9.6
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.9.5-v1.9.6.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'PaoloXiaMN/html-showcase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        version: ['1.9.5', '1.9.6']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test both snapshots before publishing
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$VERSION" == 1.9.5 ]]; then git checkout --detach HEAD^; fi
+          python3 -c 'import json, os; assert json.load(open("plugin.json"))["version"] == os.environ["VERSION"]'
+          python3 -B -m unittest discover -s tests
+          python3 -B tests/run_editor_regression.py
+          python3 -B tests/run_preflight_regression.py
+          if [[ "$VERSION" == 1.9.6 ]]; then python3 -B tests/run_direct_regression.py; fi
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish both tested versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for v in 1.9.5 1.9.6; do
+            rev="$GITHUB_SHA"
+            latest=true
+            title='原位编辑、拖拽对齐与本机草稿'
+            if [[ "$v" == 1.9.5 ]]; then
+              rev="$(git rev-parse HEAD^)"
+              latest=false
+              title='交付检查与跨页版式核对'
+            fi
+            if gh release view "v$v" >/dev/null 2>&1; then
+              test "$(git rev-parse "v$v^{commit}")" = "$rev"
+              continue
+            fi
+            git archive --format=zip --prefix="html-showcase-$v/" -o "html-showcase-$v.zip" "$rev"
+            sha256sum "html-showcase-$v.zip" > SHA256SUMS
+            git show "$rev:docs/v$v.md" > notes.md
+            gh release create "v$v" "html-showcase-$v.zip" SHA256SUMS --target "$rev" --latest="$latest" --title "HTML Showcase v$v · $title" --notes-file notes.md
+          done

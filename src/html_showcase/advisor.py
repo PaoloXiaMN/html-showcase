@@ -139,6 +139,8 @@ def snapshot(deck, field):
             for k, v in obj.items():
                 if k in ("id", "_showcase"):
                     continue
+                if field in ("text", "data") and k in ("block_offsets","cover_offsets"):
+                    continue
                 if field == "data" and k in ("design","design_map","time","duration","layout","style","start_view","wrap","rationale","transition",
                                              "zoom","title_px","split_ratio","swap_cols","compact","cards_layout","media_position","chart_position","dark","light"):
                     continue

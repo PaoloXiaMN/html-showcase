@@ -1,12 +1,16 @@
 # HTML Showcase
 
-**简体中文** · [English](README.en.md) · [v1.9.5 更新说明](docs/v1.9.5.md) · [Apache 2.0](LICENSE)
+**简体中文** · [English](README.en.md) · [v1.9.6 更新说明](docs/v1.9.6.md) · [Apache 2.0](LICENSE)
 
 用 Python 或 AI 助手把 JSON 生成可离线打开的 HTML 演示文稿、提案和报告。演讲时在幻灯片上画重点，结束后把同一份文件切换到连续阅读模式。需要打印或插图时，可另存为 PDF 或 PNG。
 
 ![虚构的社区换书活动示例。100 本书中有 38 本推理小说，右侧列出次日陈列建议。](assets/preview.jpg)
 
 *由[换书活动示例](examples/quickstart.json)生成的第 2 页。数据为虚构，可自行修改。*
+
+## v1.9.6 原位编辑、拖拽对齐与本机草稿
+
+[Guide](docs/v1.9.6.md)
 
 ## v1.9.5 交付检查与跨页版式核对
 

@@ -98,6 +98,7 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str, *, palette=None) ->
                 "stats": data.get("stats"),
                 "foot_point": data.get("cover_foot"),
                 "notes": data.get("cover_notes"),
+                "block_offsets": data.get("cover_offsets", []),
                 "time": data.get("cover_time"),
             }
         )
@@ -657,4 +658,5 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str, *, palette=None) ->
             name = data["design_map"].get(layout, data.get("design"))
             if name:
                 slide_els[index] = slide_els[index].replace('<section ', f'<section data-design="{_esc(name)}" ', 1)
-    return render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_json, target_sec, total, data.get("start_view", "slides"), data.get("editable", True), data.get("include_notes") is not False)
+    from ..editor_position import position_script
+    return render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_json, target_sec, total, data.get("start_view", "slides"), data.get("editable", True), data.get("include_notes") is not False, position_script(all_slides))

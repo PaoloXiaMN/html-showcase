@@ -1,7 +1,7 @@
 {
   "name": "html-showcase",
   "displayName": "HTML Showcase（科技演讲与商务方案导出）",
-  "version": "1.9.5",
+  "version": "1.9.6",
   "license": "Apache-2.0",
   "outputNaming": {
     "pattern": "YYYY-MM-DD 标题.扩展名",

@@ -1,12 +1,16 @@
 # HTML Showcase
 
-[简体中文](README.md) · **English** · [v1.9.5 release notes](docs/v1.9.5.md) · [Apache 2.0](LICENSE)
+[简体中文](README.md) · **English** · [v1.9.6 release notes](docs/v1.9.6.md) · [Apache 2.0](LICENSE)
 
 Turn JSON into offline HTML presentations, proposals, and reports with Python or an AI assistant. Draw on a slide during a talk, then switch the same file to continuous reading. Export a PDF for print or a single slide as a PNG.
 
 ![A fictional book swap. Mysteries account for 38 of 100 books, with display ideas for Sunday on the right.](assets/preview.jpg)
 
 *Slide 2 of the [book swap example](examples/quickstart.json). All data is fictional.*
+
+## v1.9.6 Direct editing, snapping and local draft recovery
+
+[Guide](docs/v1.9.6.md)
 
 ## v1.9.5 Evidence consistency, measured layout and client privacy checks
 

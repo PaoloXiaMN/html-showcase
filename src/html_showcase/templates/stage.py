@@ -7,7 +7,7 @@ from . import navigator, live
 from .stage_styles import stage_css
 
 
-def render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_json, target_sec, total, start_view="slides", editable=True, notes_allowed=True):
+def render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_json, target_sec, total, start_view="slides", editable=True, notes_allowed=True, positions=""):
     markup = "".join(slide_els)
     return f"""
 <style>
@@ -71,7 +71,7 @@ def render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_j
 <div class="jump-modal no-print" id="jumpModal" role="dialog" aria-modal="true" aria-label="搜索与目录" onclick="if(event.target===this)toggleJump()">
   {navigator.PANEL.format(items="".join(jump_items))}
 </div>
-{EDITOR if editable else ""}<script>
+{positions}{EDITOR if editable else ""}<script>
 (function() {{
   var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
   var jumpCards = Array.prototype.slice.call(document.querySelectorAll('.jump-card'));
