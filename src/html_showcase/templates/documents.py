@@ -2,11 +2,10 @@
 
 from typing import Any, Dict
 
-from ..charts import auto_chart_from_table, infer_chart_type, render_chart
-from ..themes import resolve_theme
+from ..charts import WIDE_DIAGRAM_TYPES, auto_chart_from_table, infer_chart_type, render_chart
 from ..utils import _esc
 from .common import (
-    _WIDE_DIAGRAM_TYPES,
+    _chart_palette,
     _badge_class,
     _render_actions_section,
     _render_data_table,
@@ -18,9 +17,8 @@ from .common import (
 )
 
 
-def render_executive_brief(data: Dict[str, Any], theme_name: str) -> str:
-    theme = resolve_theme(theme_name, data.get("brand_theme") or data.get("theme_overrides"))
-    palette = theme["chart_palette"].split(",")
+def render_executive_brief(data: Dict[str, Any], theme_name: str, *, palette=None) -> str:
+    palette = palette or _chart_palette(data, theme_name)
     parts = [_render_hero(data)]
 
     if data.get("summary"):
@@ -40,9 +38,8 @@ def render_executive_brief(data: Dict[str, Any], theme_name: str) -> str:
     return f'<main class="page">{"".join(parts)}</main>'
 
 
-def render_client_proposal(data: Dict[str, Any], theme_name: str) -> str:
-    theme = resolve_theme(theme_name, data.get("brand_theme") or data.get("theme_overrides"))
-    palette = theme["chart_palette"].split(",")
+def render_client_proposal(data: Dict[str, Any], theme_name: str, *, palette=None) -> str:
+    palette = palette or _chart_palette(data, theme_name)
     parts = [_render_hero(data, default_conf="CLIENT PROPOSAL · 客户专属方案")]
 
     vp = data.get("value_proposition") or data.get("summary")
@@ -82,9 +79,8 @@ def render_client_proposal(data: Dict[str, Any], theme_name: str) -> str:
     return f'<main class="page">{"".join(parts)}</main>'
 
 
-def render_diagnostic_report(data: Dict[str, Any], theme_name: str) -> str:
-    theme = resolve_theme(theme_name, data.get("brand_theme") or data.get("theme_overrides"))
-    palette = theme["chart_palette"].split(",")
+def render_diagnostic_report(data: Dict[str, Any], theme_name: str, *, palette=None) -> str:
+    palette = palette or _chart_palette(data, theme_name)
     parts = [_render_hero(data, default_conf="DIAGNOSTIC ASSESSMENT · 诊断评估报告")]
 
     score = data.get("score")
@@ -148,9 +144,8 @@ def render_diagnostic_report(data: Dict[str, Any], theme_name: str) -> str:
     return f'<main class="page">{"".join(parts)}</main>'
 
 
-def render_roadmap_blueprint(data: Dict[str, Any], theme_name: str) -> str:
-    theme = resolve_theme(theme_name, data.get("brand_theme") or data.get("theme_overrides"))
-    palette = theme["chart_palette"].split(",")
+def render_roadmap_blueprint(data: Dict[str, Any], theme_name: str, *, palette=None) -> str:
+    palette = palette or _chart_palette(data, theme_name)
     parts = [_render_hero(data, default_conf="DELIVERY BLUEPRINT · 实施作战蓝图")]
 
     if data.get("summary"):
@@ -209,9 +204,8 @@ def render_roadmap_blueprint(data: Dict[str, Any], theme_name: str) -> str:
     return f'<main class="page">{"".join(parts)}</main>'
 
 
-def render_comparison_matrix(data: Dict[str, Any], theme_name: str) -> str:
-    theme = resolve_theme(theme_name, data.get("brand_theme") or data.get("theme_overrides"))
-    palette = theme["chart_palette"].split(",")
+def render_comparison_matrix(data: Dict[str, Any], theme_name: str, *, palette=None) -> str:
+    palette = palette or _chart_palette(data, theme_name)
     parts = [_render_hero(data)]
 
     recommendation = data.get("recommendation")
@@ -330,9 +324,8 @@ def render_comparison_matrix(data: Dict[str, Any], theme_name: str) -> str:
     return f'<main class="page">{"".join(parts)}</main>'
 
 
-def render_kpi_dashboard(data: Dict[str, Any], theme_name: str) -> str:
-    theme = resolve_theme(theme_name, data.get("brand_theme") or data.get("theme_overrides"))
-    palette = theme["chart_palette"].split(",")
+def render_kpi_dashboard(data: Dict[str, Any], theme_name: str, *, palette=None) -> str:
+    palette = palette or _chart_palette(data, theme_name)
     parts = [_render_hero(data)]
 
     if data.get("summary"):
@@ -357,7 +350,7 @@ def render_kpi_dashboard(data: Dict[str, Any], theme_name: str) -> str:
         for ch in charts:
             title = _esc(ch.get("title", "数据图表"))
             subtitle = _esc(ch.get("subtitle", ""))
-            is_wide = bool(ch.get("full_width")) or infer_chart_type(ch) in _WIDE_DIAGRAM_TYPES
+            is_wide = bool(ch.get("full_width")) or infer_chart_type(ch) in WIDE_DIAGRAM_TYPES
             span = ' style="grid-column: 1 / -1;"' if is_wide else ""
             sub_html = f'<span style="font-size:13px;color:var(--muted);font-weight:400;">{subtitle}</span>' if subtitle else ""
             svg = render_chart(ch, palette)
@@ -395,7 +388,7 @@ def render_kpi_dashboard(data: Dict[str, Any], theme_name: str) -> str:
     return f'<main class="page">{"".join(parts)}</main>'
 
 
-def render_freeform(data: Dict[str, Any], theme_name: str) -> str:
+def render_freeform(data: Dict[str, Any], theme_name: str, *, palette=None) -> str:
     parts = []
     if data.get("title") and not data.get("omit_hero"):
         parts.append(_render_hero(data))

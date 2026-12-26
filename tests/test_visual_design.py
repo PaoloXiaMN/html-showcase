@@ -83,6 +83,51 @@ class DesignTests(unittest.TestCase):
         self.assertEqual((v["issues"][0]["start"],v["issues"][0]["end"]), (2,5))
         self.assertEqual(v["issues"][1]["page"],4)
 
+    def test_optional_layout_css(self):
+        deck = {"title": "Test", "slides": [{"title": "A"}]}
+        basic = render_document("slide-deck", deck)["html"]
+        for block in (".media-frame {", ".slide-section {", ".data-hero {",
+                      "window.execToggleCheck =", "window.execSwitchTab =", ".doc-footer {"):
+            self.assertNotIn(block, basic)
+        self.assertIn(".hero-confidential {", basic)
+        self.assertIn("html.static-export .slide", basic)
+        self.assertIn("prefers-reduced-motion", basic)
+        chapter = dict(layout="chapter", title="Chapter")
+        metric = dict(layout="hero-metric", title="Metric", metric={"value": "1"})
+        media = dict(title="Photo", media={"src": "data:image/png;base64,AAAA"})
+        deck.update(slides=[chapter, metric, media], design_map={"section": "swiss-grid"})
+        html = render_document("slide-deck", deck)["html"]
+        for block in (".media-frame {", ".slide-section {", ".data-hero {"):
+            self.assertIn(block, html)
+
+    def test_widget_dependencies(self):
+        for file, template, tabs, checklist in (
+            ("examples/client-full-showcase.json", "client-proposal", True, False),
+            ("tests/projection-example.json", "slide-deck", False, True),
+            ("examples/freeform.json", "freeform", True, True),
+        ):
+            html = render_document(template, json.loads((ROOT/file).read_text()))["html"]
+            self.assertEqual("window.execSwitchTab =" in html, tabs)
+            self.assertEqual(".exec-tab-btn {" in html, tabs)
+            self.assertEqual("window.execToggleCheck =" in html, checklist)
+            self.assertEqual("function updateChecklist(" in html, checklist)
+            self.assertEqual(".exec-chk-box {" in html, checklist)
+
+    def test_gallery_shares_assets_and_preserves_source(self):
+        logo = "data:image/png;base64," + "QUJD" * 128
+        preview_designs(dict(self.deck, logo=logo), self.out, gallery=True)
+        html = self.out.read_text()
+        self.assertEqual(html.count(logo), 1)
+        payload = html.split("const [pages,designs,lines]=", 1)[1]
+        (pages, entries, lines), _ = json.JSONDecoder().raw_decode(payload)
+        self.assertEqual(len(entries), len(DESIGNS))
+        for name, _, _, ids in entries:
+            frame = "".join(lines[i] for i in ids)
+            self.assertIn(logo, frame)
+            self.assertIn(design_css(name), frame)
+            self.assertEqual(frame.count('<section class="slide'), len(pages))
+            self.assertNotIn("<script>", frame)
+
     def test_gallery(self):
         r = preview_designs(self.deck, self.out, gallery=True)
         self.assertEqual(r["designs"], list(DESIGNS))

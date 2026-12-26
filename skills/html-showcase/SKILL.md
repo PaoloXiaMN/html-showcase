@@ -5,6 +5,26 @@ description: 科技商务提案、动态架构和截图热点演示。参考稿�
 
 # HTML Showcase — 咨询级商务演示、20 类自动图表与讲演动效规范
 
+## v1.9.5 交付检查与跨页版式核对
+
+在 `render_html` 结果中查看 `preflight.evidence`，启用 `audit=true` 后查看 `preflight.visual`。交付前逐页核对差异和证据。客户版隐私检查失败时先修正原稿，不能强制导出。`deliver_project` 返回内部报告 `preflight_path`，仅发送客户版压缩包。
+
+## v1.9.4 账本回写和交付一致性
+
+- `update_facts` 默认合并条目字段。核对变更后的数字和证据，只有已核实才清除 `needs_review`。页面锁会检查解析后的值。客户版同步出现 `binding_conflicts` 时先核对差异，保留主稿。
+- 在新生成的 HTML 按 I 修改账本并另存。正文、讲稿、ROI、对比条和标准柱形图可离线联动。复杂图表或特殊格式提示无法重算时，用插件更新项目并重新渲染。旧 HTML 需从源稿重新生成。
+
+## v1.9.3 证据账本单点联动、图表/热点编辑与聚合 MCP 工具
+
+- **可溯源证据账本（`facts`）**：严肃商业提案优先把基线、目标、公式与来源写入顶层 `facts`（如 `{"hours_before": {"value": 12, "unit": "小时", "status": "measured", "source": "纪要#L42", "quote": "..."}}`，衍生项用 `"formula": "(hours_after - hours_before) / hours_before", "format": "+.0%"`）。正文/标题/备注用 `{{key}}` 或 `{{key.source}}`，图表与 ROI 数值字段用 `"@key"` 单点联动。项目流通过 `manage_project` 的 `operation="update_facts"` 更新并自动生成 `FACTS.md`；待核实项标 `status="pending"`，禁止编造数字；`--no-notes` 客户版自动剥离内部账本与摘录。
+- **浏览器内图表改数与截图热点打标**：按 `E`（或 `I` 直达证据账本）可在「📊 图表数据微调」迷你表直接改数值并即时重绘柱宽与变化率；在 `walkthrough: true` 的产品截图页选定热点编号后直接点击图片即可打标 `(x%, y%)` 坐标。未手工改动的 `{{key}}` 绑定在导出 JSON 或 `sync_edited_html` 回写时自动保留。
+- **聚合 MCP 工具调用**：MCP 工具已收敛为 12 项——项目全流程统一调 `manage_project`（传 `operation`: `start_project | interview_brief | update_brief | suggest_narrative | create_storyboard | propose_design | approve_stage | lock_content | update_facts | verify_changes | review_project | director_review | optimize_project | quality_cycle | resume_project | deliver_project | apply_profile`），单稿与快照操作统一调 `deck_studio`（传 `operation`: `plan_deck | review_deck | insert_slide | update_slide | duplicate_slide | delete_slide | split_slide | reorder_slides | preview_slide | save_version | list_versions | restore_version | compare_versions`）；历史旧工具名仍保持兼容。
+
+## v1.9.2 离线编辑、排版微调与 JSON 回写
+
+- 新生成的演示和网页默认内置「编辑与排版」面板（右上角按钮或按 `E`）：支持文字与 SVG 图表标签修改（回车可精确断行）、列表/卡片/指标/表格行的复制新增与上下移位删除、当页讲者备注同步修改，以及单页内容缩放（`zoom`）、标题字号（`title_px`）、紧凑留白（`compact`）、双栏互换（`swap_cols`）与比例（`split_ratio`）、卡片列数（`cards_layout`）和深浅底色微调，内置实时溢出与标题孤字门禁提示。
+- 浏览器内可直接「另存 HTML」（`Ctrl / Cmd + S`）或「导出 JSON」。当用户在浏览器中手工改完 HTML 后，调用 MCP `sync_edited_html`（或 CLI `sync-html`）传 `html_path` 与 `project_dir`（或 `source_path` / `output_path`）将文字、积木和版式修改无损回写至 `deck.json`，自动遵守项目 `locks` 锁定项并备份历史版本；`--no-notes` 脱敏 HTML 回写时自动保留主稿原有讲者备注。需要隐藏编辑入口时传 `data.editable=false`。
+
 ## v1.9.1 多轮复评
 
 - 商业演示默认在定稿前走 quality_cycle，用户只要求渲染或跳过时遵循用户要求。先 start，默认 target=90、max_rounds=3。用 status 恢复。检查每一张 screens、稿件、任务书和原始证据。无法看图时保留待审状态。

@@ -203,13 +203,14 @@ PRESENTER_VIEW_HTML = r"""<!DOCTYPE html>
     if(!fr) return;
     if(d.css && !deckCss) deckCss = d.css;
     if(!deckCss || !d.slideHTML) return;
-    var key = d.cur + ':' + (d.stepCur || 0);
+    var pageKey = d.cur + ':' + (d.colorMode || '');
+    var key = pageKey + ':' + (d.stepCur || 0);
     if(lastPreviewKey !== key){
       lastPreviewKey = key;
       fr.srcdoc = buildSlideSrcdoc(d.slideHTML, false);
     }
-    if(nfr && lastNextCur !== d.cur){
-      lastNextCur = d.cur;
+    if(nfr && lastNextCur !== pageKey){
+      lastNextCur = pageKey;
       if(d.hasNext && d.nextSlideHTML){
         nfr.style.display = 'block';
         if(nEmpty) nEmpty.style.display = 'none';

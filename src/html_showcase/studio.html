@@ -20,7 +20,8 @@ dialog::backdrop{background:#091616dc}dialog .frame{cursor:zoom-out}footer{borde
 <footer>预览只含代表页，页脚按样稿重新编号。正式交付前请检查全稿排版。</footer>
 <dialog><div class="row"><b></b><button onclick="this.closest('dialog').close()">关闭 Esc</button></div><div id="zoom"></div></dialog>
 <script>
-const [pages,entries]=/*PAYLOAD*/;
+const [pages,designs,lines]=/*PAYLOAD*/;
+const entries=designs.map(([name,label,use,ids])=>[name,label,use,ids.map(i=>lines[i]).join('')]);
 const main=document.querySelector('main'),nav=document.querySelector('nav'),modal=document.querySelector('dialog');
 let current=0,selected='';
 const fit=new ResizeObserver(records=>records.forEach(({target,contentRect})=>{

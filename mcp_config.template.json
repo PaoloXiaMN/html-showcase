@@ -6,9 +6,6 @@
         "{{PLUGIN_ROOT}}/bin/html-showcase-mcp"
       ],
       "tools": {
-        "preview_designs": {
-          "eager": true
-        },
         "list_templates": {
           "eager": true
         },
@@ -30,88 +27,19 @@
         "doctor": {
           "eager": true
         },
-        "plan_deck": {
-          "eager": true
-        },
-        "insert_slide": {
-          "eager": true
-        },
-        "update_slide": {
-          "eager": true
-        },
-        "reorder_slides": {
-          "eager": true
-        },
-        "preview_slide": {
-          "eager": true
-        },
-        "compare_versions": {
-          "eager": true
-        },
-        "save_version": {
-          "eager": true
-        },
-        "list_versions": {
-          "eager": true
-        },
-        "restore_version": {
-          "eager": true
-        },
-        "review_deck": {
-          "eager": true
-        },
-        "duplicate_slide": {
-          "eager": true
-        },
-        "delete_slide": {
-          "eager": true
-        },
-        "split_slide": {
-          "eager": true
-        },
-        "start_project": {
-          "eager": true
-        },
-        "interview_brief": {
-          "eager": true
-        },
-        "update_brief": {
-          "eager": true
-        },
-        "suggest_narrative": {
-          "eager": true
-        },
-        "create_storyboard": {
-          "eager": true
-        },
-        "propose_design": {
-          "eager": true
-        },
-        "approve_stage": {
-          "eager": true
-        },
-        "lock_content": {
-          "eager": true
-        },
-        "verify_changes": {
-          "eager": true
-        },
-        "quality_cycle": {"eager": true},
-        "director_review": {"eager": true},
-        "optimize_project": {"eager": true},
-        "review_project": {
-          "eager": true
-        },
-        "resume_project": {
-          "eager": true
-        },
-        "deliver_project": {
-          "eager": true
-        },
         "design_profile": {
           "eager": true
         },
-        "apply_profile": {
+        "preview_designs": {
+          "eager": true
+        },
+        "deck_studio": {
+          "eager": true
+        },
+        "manage_project": {
+          "eager": true
+        },
+        "sync_edited_html": {
           "eager": true
         }
       }

@@ -1,0 +1,36 @@
+name: Publish HTML Showcase v1.9.3
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'PaoloXiaMN/html-showcase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish tested snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.9.3 >/dev/null 2>&1; then exit 0; fi
+          git archive --format=zip --prefix=html-showcase-1.9.3/ -o html-showcase-1.9.3.zip "369ed90f6ad9a1653c4ccddc7f303d2368361f61"
+          sha256sum html-showcase-1.9.3.zip > SHA256SUMS
+          git show 369ed90f6ad9a1653c4ccddc7f303d2368361f61:docs/v1.9.3.md | sed 's|(v1.9.2.md)|(https://github.com/PaoloXiaMN/html-showcase/blob/v1.9.3/docs/v1.9.2.md)|g' > notes.md
+          gh release create v1.9.3 html-showcase-1.9.3.zip SHA256SUMS --target "369ed90f6ad9a1653c4ccddc7f303d2368361f61" --title "HTML Showcase v1.9.3 · 证据账本联动、图表热点可视化编辑与 CDP 提速" --notes-file notes.md

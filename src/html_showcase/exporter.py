@@ -226,30 +226,49 @@ def export_html(
         exported_paths: List[str] = []
         total_bytes = 0
         with tempfile.TemporaryDirectory(prefix="html-showcase-chrome-") as user_data_dir:
-            for idx in range(1, total_slides + 1):
-                slide_out = out_dir / f"{stem}-{idx:02d}.png"
-                cmd = chrome_base_args(chrome, user_data_dir) + [
-                    "--hide-scrollbars",
-                    f"--force-device-scale-factor={scale}",
-                    "--virtual-time-budget=1600",
-                    f"--window-size={w},{h}",
-                    f"--screenshot={slide_out}",
-                    f"{base_file_url}#{idx}",
-                ]
-                proc = subprocess.run(
-                    cmd,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    text=True,
-                    timeout=timeout_sec,
+            try:
+                from .cdp import capture_all_slides_cdp
+                cdp_res = capture_all_slides_cdp(
+                    chrome_base_args(chrome, user_data_dir),
+                    user_data_dir,
+                    base_file_url,
+                    total_slides,
+                    out_dir,
+                    stem,
+                    w,
+                    h,
+                    scale,
+                    timeout_sec=timeout_sec,
                 )
-                if proc.returncode != 0 or not slide_out.exists():
-                    err = (proc.stderr or proc.stdout or "").strip()
-                    raise RuntimeError(
-                        f"Chrome 导出第 {idx} 页 PNG 失败（exit={proc.returncode}）：{err[:500]}"
+                exported_paths = cdp_res["exported_paths"]
+                total_bytes = cdp_res["total_bytes"]
+            except Exception:
+                exported_paths = []
+                total_bytes = 0
+                for idx in range(1, total_slides + 1):
+                    slide_out = out_dir / f"{stem}-{idx:02d}.png"
+                    cmd = chrome_base_args(chrome, user_data_dir) + [
+                        "--hide-scrollbars",
+                        f"--force-device-scale-factor={scale}",
+                        "--virtual-time-budget=1600",
+                        f"--window-size={w},{h}",
+                        f"--screenshot={slide_out}",
+                        f"{base_file_url}#{idx}",
+                    ]
+                    proc = subprocess.run(
+                        cmd,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                        timeout=timeout_sec,
                     )
-                exported_paths.append(str(slide_out))
-                total_bytes += slide_out.stat().st_size
+                    if proc.returncode != 0 or not slide_out.exists():
+                        err = (proc.stderr or proc.stdout or "").strip()
+                        raise RuntimeError(
+                            f"Chrome 导出第 {idx} 页 PNG 失败（exit={proc.returncode}）：{err[:500]}"
+                        )
+                    exported_paths.append(str(slide_out))
+                    total_bytes += slide_out.stat().st_size
 
         return {
             "ok": True,
@@ -413,7 +432,7 @@ def audit_html(html_path: str, preset: str = "desktop", timeout_sec: int = 30) -
   }
 
   function smallTextIssues(scope){
-    var body = scope.querySelector('.slide-body');
+    var body = scope.querySelector('.slide-body, .biz-main');
     var bodyZoom = 1;
     if (body) { try { bodyZoom = parseFloat(getComputedStyle(body).zoom) || 1; } catch(e){} }
     var min = 99, count = 0, sample = '';
@@ -456,7 +475,7 @@ def audit_html(html_path: str, preset: str = "desktop", timeout_sec: int = 30) -
 
         var vOverflow = Math.max(0, sl.scrollHeight - sl.clientHeight);
         var hOverflow = Math.max(0, sl.scrollWidth - sl.clientWidth);
-        var body = sl.querySelector('.slide-body');
+        var body = sl.querySelector('.slide-body, .biz-main, .dh-body, .sec-div-body');
         var foot = sl.querySelector('.slide-foot');
         var bodyOverflow = body ? Math.max(0, body.scrollHeight - body.clientHeight) : 0;
         var footOverlap = 0;
@@ -481,7 +500,7 @@ def audit_html(html_path: str, preset: str = "desktop", timeout_sec: int = 30) -
           }
         });
 
-        var titleEl = sl.querySelector('.cover-title, .slide-title, .sec-div-title');
+        var titleEl = sl.querySelector('.cover-title, .slide-title, .sec-div-title, .biz-title');
         var orph = orphanCheck(titleEl);
         if (orph) {
           warnings.push({ page: pg, type: 'orphan-title', last_line: orph.last_line, msg: '第 ' + pg + ' 页标题出现孤字换行（末行仅“' + orph.last_line + '”）' });
@@ -506,7 +525,18 @@ def audit_html(html_path: str, preset: str = "desktop", timeout_sec: int = 30) -
           }
         }
 
-        metrics.push({ page: pg, overflow_v: maxV, overflow_h: hOverflow, chars: charCount });
+        function box(el, family) {
+          if (!el) return null;
+          var b=el.getBoundingClientRect(), origin=sl.getBoundingClientRect();
+          if (!b.width || !b.height) return null;
+          return {family:family, x:Math.round(b.left-origin.left), y:Math.round(b.top-origin.top),
+                  width:Math.round(b.width), height:Math.round(b.height), font:parseFloat(getComputedStyle(el).fontSize)};
+        }
+        var heading=sl.matches('[data-layout=closing],[data-layout=cover]') ? null : sl.querySelector('.slide-title,.biz-head .biz-title');
+        var logo=sl.querySelector('img[alt*="logo" i],img[class*="logo"]');
+        var family=heading && heading.matches('.biz-title') ? 'biz-title' : 'slide-title';
+        metrics.push({ page: pg, overflow_v: maxV, overflow_h: hOverflow, chars: charCount,
+          title:box(heading, family), logo:box(logo,logo && (logo.className || 'logo')) });
         sl.setAttribute('style', prevCss);
         if (idx !== 0) sl.classList.remove('active');
       });
@@ -566,6 +596,9 @@ def audit_html(html_path: str, preset: str = "desktop", timeout_sec: int = 30) -
         raise RuntimeError("视觉门禁脚本未返回测量结果，请检查 HTML 结构是否完整。")
 
     res = json.loads(m.group(1))
+    if is_slide_deck:
+        from .preflight import visual
+        res["consistency"] = visual(res.get("metrics", []))
     res["source_html"] = str(src)
     return res
 

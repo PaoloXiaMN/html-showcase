@@ -5,27 +5,18 @@ from typing import Any, Dict, List
 
 from ..charts import auto_chart_from_table, auto_flow_from_bullets, render_chart
 from ..utils import _esc
+from ..themes import resolve_theme
 from ..projection import clauses, signal, units
 
 _NUM_CELL_RE = re.compile(
     r"^[¥$€£+\-]?\d[\d,.\s]*(?:%|万|亿|天|小时|分钟|周|月|年|人|家|倍|条|笔|项|元|次|单|分|pp)*$"
 )
-_WIDE_DIAGRAM_TYPES = {
-    "flow",
-    "before-after",
-    "contrast",
-    "swimlane",
-    "handoff",
-    "architecture",
-    "layers",
-    "gantt",
-    "checklist",
-    "self-test",
-    "span-compare",
-    "org-span",
-    "review-gate",
-    "approval-gate",
-}
+
+
+def _chart_palette(data, theme_name):
+    """Fallback for callers rendering a template fragment without render_document."""
+    overrides = data.get("brand_theme") or data.get("theme_overrides")
+    return resolve_theme(theme_name, overrides)["chart_palette"].split(",")
 
 
 def _is_num_cell(val: Any) -> bool:
@@ -148,9 +139,11 @@ def _render_kpi_cards(metrics: List[Dict[str, Any]]) -> str:
 
 
 def _render_cards_grid(cards: List[Dict[str, Any]], layout_hint: str = "", dark_mode: bool = False, projected: bool = False) -> str:
-    if layout_hint == "2x2" or (len(cards) == 4 and layout_hint == "2"):
+    if layout_hint in ("2", "2-col", "2x2"):
         cols = 2
-    elif layout_hint in ("4", "4-col") or len(cards) == 4:
+    elif layout_hint in ("3", "3-col"):
+        cols = 3
+    elif layout_hint in ("4", "4-col") or (not layout_hint and len(cards) == 4):
         cols = 4
     else:
         cols = min(max(len(cards), 1), 3)

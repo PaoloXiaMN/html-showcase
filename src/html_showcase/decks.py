@@ -55,7 +55,9 @@ def operation_schema(name):
 
 
 def normalize(data):
-    validate_input(data, TEMPLATE_REGISTRY["slide-deck"]["schema"])
+    from .facts import resolve_facts
+    resolved, _ = resolve_facts(data)
+    validate_input(resolved, TEMPLATE_REGISTRY["slide-deck"]["schema"])
     deck = deepcopy(data)
     slides = deck["slides"]
     used = {s["id"] for s in slides if "id" in s}

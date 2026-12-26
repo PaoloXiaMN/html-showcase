@@ -8,6 +8,7 @@ __pycache__/
 
 # Generated demo artifacts (keep source package lean)
 demo_output/
+legacy-from-antigravity/
 
 .showcase/
 

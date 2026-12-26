@@ -4,11 +4,10 @@ import json as _json
 import re
 from typing import Any, Dict, List
 
-from ..charts import auto_flow_from_bullets, infer_chart_type, render_chart
-from ..themes import resolve_theme
+from ..charts import WIDE_DIAGRAM_TYPES, auto_flow_from_bullets, infer_chart_type, render_chart
 from ..utils import _esc
 from .common import (
-    _WIDE_DIAGRAM_TYPES,
+    _chart_palette,
     _badge_class,
     _kpi_tone_class,
     _render_cards_grid,
@@ -28,10 +27,56 @@ def _parse_duration(raw: str) -> int:
     return int(round(seconds))
 
 
-def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
+def _grid_split_attrs(s: Dict[str, Any]) -> str:
+    attrs = [' data-split-grid="grid"']
+    if s.get("swap_cols"):
+        attrs.append(' data-hs-swap="1"')
+    ratio = str(s.get("split_ratio") or "")
+    if ":" in ratio:
+        parts = ratio.split(":", 1)
+        try:
+            a, b = float(parts[0]), float(parts[1])
+            if a > 0 and b > 0:
+                attrs.append(f' data-hs-split="{_esc(ratio)}"')
+        except ValueError:
+            pass
+    return "".join(attrs)
+
+
+def _grid_split_css(s: Dict[str, Any], default_cols: str) -> str:
+    ratio = str(s.get("split_ratio") or "")
+    if ":" in ratio:
+        parts = ratio.split(":", 1)
+        try:
+            a, b = float(parts[0]), float(parts[1])
+            if a > 0 and b > 0:
+                return f"grid-template-columns:{default_cols};--hs-split:{a:g}fr {b:g}fr;"
+        except ValueError:
+            pass
+    return f"grid-template-columns:{default_cols};"
+
+
+def _slide_meta_attrs(s: Dict[str, Any], layout: str, default_zoom: float = None) -> tuple:
+    id_attr = f' data-slide-id="{_esc(s["id"])}"' if s.get("id") else ""
+    lay_attr = f' data-layout="{_esc(layout)}"'
+    zoom_attr = f' data-hs-zoom="{float(s["zoom"]):.3g}"' if s.get("zoom") is not None else ""
+    tpx_attr = f' data-hs-title-px="{int(s["title_px"])}"' if s.get("title_px") is not None else ""
+    cmp_attr = ' data-hs-compact="1"' if s.get("compact") else ""
+    styles = []
+    if s.get("zoom") is not None:
+        styles.append(f"--stage-zoom:{float(s['zoom']):.3g};")
+    elif default_zoom is not None:
+        styles.append(f"--stage-zoom:{default_zoom};")
+    if s.get("title_px") is not None:
+        styles.append(f"--slide-title-px:{int(s['title_px'])}px;")
+    style_attr = f' style="{"".join(styles)}"' if styles else ""
+    cmp_cls = " slide-compact" if s.get("compact") else ""
+    return f"{lay_attr}{id_attr}{zoom_attr}{tpx_attr}{cmp_attr}", style_attr, cmp_cls
+
+
+def render_slide_deck(data: Dict[str, Any], theme_name: str, *, palette=None) -> str:
     from ..business import LAYOUTS, compose
-    theme = resolve_theme(theme_name, data.get("brand_theme") or data.get("theme_overrides"))
-    palette = theme["chart_palette"].split(",")
+    palette = palette or _chart_palette(data, theme_name)
     deck_title = _esc(data.get("title", "商务汇报"))
     author = _esc(data.get("author", ""))
     date = _esc(data.get("date", ""))
@@ -116,15 +161,18 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
         )
 
         if layout in LAYOUTS:
-            slide_els.append(compose(s, idx, active_cls, pg_str, confidentiality))
+            slide_els.append(compose(s, idx, active_cls, pg_str, confidentiality, step_attr))
             continue
         if layout == "cover":
+            meta_attrs, style_attr, cmp_cls = _slide_meta_attrs(s, "cover")
             eyebrow = _esc(s.get("eyebrow") or "EXECUTIVE BRIEFING")
             raw_ctitle = str(s.get("cover_title") or data.get("cover_title") or s.get("title") or deck_title)
             if "\n" not in raw_ctitle and len(raw_ctitle) > 18 and "：" in raw_ctitle:
                 raw_ctitle = raw_ctitle.replace("：", "：\n", 1)
-            stitle = _esc(raw_ctitle).replace("\n", "<br/>")
+            stitle = _esc(raw_ctitle)
+            pre_ct = ' data-hs-preline=""' if "\n" in raw_ctitle else ""
             ssub = _esc(s.get("subtitle") or "") if s.get("show_subtitle") is not False else ""
+            pre_cs = ' data-hs-preline=""' if "\n" in str(s.get("subtitle") or "") else ""
             pills = s.get("pills") or []
             pills_html = (
                 '<div class="deck-pills">'
@@ -169,12 +217,12 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
             cover_logo = _esc(s.get("cover_logo") or s.get("logo") or data.get("cover_logo") or data.get("logo") or data.get("client_logo") or "")
             cover_logo_html = f'<img class="cover-logo" src="{cover_logo}" alt="Logo" />' if cover_logo else ""
             slide_els.append(
-                f'<section class="slide slide-dark{active_cls}" data-index="{idx}">'
+                f'<section class="slide slide-dark{cmp_cls}{active_cls}" data-index="{idx}"{meta_attrs}{style_attr}>'
                 f'<div class="cover-top"><span class="cover-brand">{cover_logo_html}<span>{eyebrow}</span></span><span class="hero-confidential">{confidentiality}</span></div>'
                 f'<div class="cover-center" style="max-width:100%;">'
                 f'<div style="width:48px;height:4px;background:var(--accent);margin-bottom:16px;border-radius:2px;"></div>'
-                f'<h1 class="cover-title" style="max-width:960px;">{stitle}</h1>'
-                + (f'<p class="cover-sub">{ssub}</p>' if ssub else "")
+                f'<h1 class="cover-title"{pre_ct} style="max-width:960px;">{stitle}</h1>'
+                + (f'<p class="cover-sub"{pre_cs}>{ssub}</p>' if ssub else "")
                 + pills_html
                 + cred_html
                 + "</div>"
@@ -232,10 +280,12 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
                         + "</div>"
                     )
                 sup_html = f'<div class="dh-support">{"".join(cells)}</div>'
+            meta_attrs, style_attr, cmp_cls = _slide_meta_attrs(s, layout)
             light_cls = " data-hero-light" if s.get("light") else ""
             foot_cls = "" if s.get("light") else " dark-foot"
+            pre_dc = ' data-hs-preline=""' if "\n" in str(s.get("claim") or s.get("subtitle") or s.get("title") or "") else ""
             slide_els.append(
-                f'<section class="slide data-hero{light_cls}{active_cls}" data-index="{idx}"{step_attr}>'
+                f'<section class="slide data-hero{light_cls}{cmp_cls}{active_cls}" data-index="{idx}"{meta_attrs}{step_attr}{style_attr}>'
                 f'<div class="dh-top"><span class="dh-eyebrow">{dh_eyebrow}</span>'
                 f'<span class="hero-confidential">{confidentiality}</span></div>'
                 f'<div class="dh-body">{wm_html}'
@@ -245,7 +295,7 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
                 + delta_html
                 + "</div>"
                 + (f'<div class="dh-label">{m_label}</div>' if m_label else "")
-                + (f'<div class="dh-claim">{dh_claim or dh_title}</div>' if (dh_claim or dh_title) else "")
+                + (f'<div class="dh-claim"{pre_dc}>{dh_claim or dh_title}</div>' if (dh_claim or dh_title) else "")
                 + sup_html
                 + "</div>"
                 f'<div class="slide-foot{foot_cls}"><span>{dh_foot}</span><span class="pg">{pg_str}</span></div>'
@@ -293,16 +343,18 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
                     )
                 chap_html = f'<div class="sec-chapters">{"".join(c_items)}</div>'
 
+            meta_attrs, style_attr, cmp_cls = _slide_meta_attrs(s, layout)
             sd_light = " slide-section-light" if s.get("light") else ""
             sd_foot_cls = "" if s.get("light") else " dark-foot"
+            pre_st = ' data-hs-preline=""' if "\n" in str(s.get("title") or "") else ""
             slide_els.append(
-                f'<section class="slide slide-section{sd_light}{active_cls}" data-index="{idx}">'
+                f'<section class="slide slide-section{sd_light}{cmp_cls}{active_cls}" data-index="{idx}"{meta_attrs}{style_attr}>'
                 f'<div class="dh-top"><span class="dh-eyebrow">{_esc(deck_title)}</span>'
                 f'<span class="hero-confidential">{confidentiality}</span></div>'
                 f'<div class="sec-div-body">'
                 f'<div class="sec-div-watermark">{wm_num}</div>'
                 f'<div class="sec-div-kicker"><span class="sec-div-bar"></span><span>{sd_eye}</span></div>'
-                f'<h2 class="sec-div-title">{sd_title}</h2>'
+                f'<h2 class="sec-div-title"{pre_st}>{sd_title}</h2>'
                 + (f'<p class="sec-div-sub">{sd_sub}</p>' if sd_sub else "")
                 + chap_html
                 + "</div>"
@@ -319,6 +371,7 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
             qr_img = s.get("qr_image")
             foot_str = _esc(s.get("foot_point") or author or deck_title)
 
+            meta_attrs, style_attr, cmp_cls = _slide_meta_attrs(s, "closing")
             if qr_img or takeaways:
                 tk_rows = []
                 for t_i, tk in enumerate(takeaways):
@@ -357,12 +410,14 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
                     + qr_tag
                     + f'<div style="font-size:13.5px;color:var(--hero-muted);">{qr_cap}</div></div>'
                 )
+                split_at = _grid_split_attrs(s)
+                split_cs = _grid_split_css(s, "1.2fr 0.8fr")
                 slide_els.append(
-                    f'<section class="slide slide-dark{active_cls}" data-index="{idx}">'
+                    f'<section class="slide slide-dark{cmp_cls}{active_cls}" data-index="{idx}"{meta_attrs}{style_attr}>'
                     f'<div class="slide-head" style="border-bottom-color:rgba(255,255,255,0.15);">'
                     f'<div class="slide-eyebrow" style="color:var(--accent);">{eyebrow}</div>'
                     f'<h2 class="slide-title" style="color:var(--hero-ink);">{stitle}</h2></div>'
-                    f'<div class="slide-body"><div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:36px;align-items:center;">{left_close}{right_close}</div></div>'
+                    f'<div class="slide-body"><div{split_at} style="display:grid;{split_cs}gap:36px;align-items:center;">{left_close}{right_close}</div></div>'
                     f'<div class="slide-foot dark-foot"><span>{foot_str}</span><span class="pg">{pg_str}</span></div>'
                     "</section>"
                 )
@@ -375,7 +430,7 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
                 else ""
             )
             slide_els.append(
-                f'<section class="slide slide-dark{active_cls}" data-index="{idx}">'
+                f'<section class="slide slide-dark{cmp_cls}{active_cls}" data-index="{idx}"{meta_attrs}{style_attr}>'
                 f'<div class="cover-top"><span>{deck_title}</span><span class="hero-confidential">{confidentiality}</span></div>'
                 f'<div class="cover-center"><div class="slide-eyebrow" style="color:var(--accent);">{eyebrow}</div>'
                 f'<h1 class="cover-title">{stitle}</h1>'
@@ -396,11 +451,13 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
         title_style = ' style="color:var(--hero-ink);"' if is_dark else ""
         lead_style = ' style="color:var(--hero-muted);"' if is_dark else ""
 
+        pre_ht = ' data-hs-preline=""' if "\n" in str(s.get("title") or "") else ""
+        pre_hl = ' data-hs-preline=""' if "\n" in str(s.get("lead") or s.get("subtitle") or "") else ""
         head_html = (
             f"<div class=\"slide-head\"{head_border}>"
             + (f"<div class=\"slide-eyebrow\"{eye_style}>{eyebrow}</div>" if eyebrow else "")
-            + f"<h2 class=\"slide-title\"{title_style}>{stitle}</h2>"
-            + (f"<div class=\"slide-lead\"{lead_style}>{lead}</div>" if lead else "")
+            + f"<h2 class=\"slide-title\"{pre_ht}{title_style}>{stitle}</h2>"
+            + (f"<div class=\"slide-lead\"{pre_hl}{lead_style}>{lead}</div>" if lead else "")
             + "</div>"
         )
 
@@ -462,19 +519,22 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
                               s.get("metrics") or s.get("hero_quote"))
             ch_spec = dict(ch_spec, _projection=True, _standalone=standalone,
                            _guided=bool(s.get("callout") or ch_spec.get("title")))
-        wide_diagram = has_chart and (c_type in _WIDE_DIAGRAM_TYPES or bool(ch_spec.get("full_width")))
+        wide_diagram = has_chart and (c_type in WIDE_DIAGRAM_TYPES or bool(ch_spec.get("full_width")))
 
         if has_media and has_side and not has_chart:
             has_extra_v = bool(s.get("metrics") or s.get("callout") or s.get("table"))
             m_box = _render_media_frame(media_spec, s, max_h=300 if has_extra_v else 372)
             side_col = _render_side_column(s_cards, s_bullets, default_bullets_title=s.get("bullets_title") or "核心要点")
+            split_at = _grid_split_attrs(s)
             if str(s.get("media_position") or "right").lower() == "left":
+                split_cs = _grid_split_css(s, "1.14fr 0.86fr")
                 body_parts.append(
-                    f'<div style="display:grid;grid-template-columns:1.14fr 0.86fr;gap:18px;align-items:center;">{m_box}{side_col}</div>'
+                    f'<div{split_at} style="display:grid;{split_cs}gap:18px;align-items:center;">{m_box}{side_col}</div>'
                 )
             else:
+                split_cs = _grid_split_css(s, "0.86fr 1.14fr")
                 body_parts.append(
-                    f'<div style="display:grid;grid-template-columns:0.86fr 1.14fr;gap:18px;align-items:center;">{side_col}{m_box}</div>'
+                    f'<div{split_at} style="display:grid;{split_cs}gap:18px;align-items:center;">{side_col}{m_box}</div>'
                 )
         elif has_chart and has_side and not wide_diagram:
             ch = ch_spec
@@ -492,14 +552,17 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
             )
             side_col = _render_side_column(s_cards, s_bullets, default_bullets_title="核心解读")
 
-            pair = ' class="studio-pair"' if data.get("design") and not s.get("chart_position") else ""
+            pair = ' class="studio-pair"' if data.get("design") and not s.get("chart_position") and not s.get("split_ratio") else ""
+            split_at = _grid_split_attrs(s)
             if s.get("chart_position") == "right" or c_type in ("review-slip", "slip"):
+                split_cs = _grid_split_css(s, "0.86fr 1.14fr")
                 body_parts.append(
-                    f'<div style="display:grid;grid-template-columns:0.86fr 1.14fr;gap:16px;align-items:stretch;">{side_col}{chart_wrap}</div>'
+                    f'<div{split_at} style="display:grid;{split_cs}gap:16px;align-items:stretch;">{side_col}{chart_wrap}</div>'
                 )
             else:
+                split_cs = _grid_split_css(s, "1.18fr 1fr")
                 body_parts.append(
-                    f'<div{pair} style="display:grid;grid-template-columns:1.18fr 1fr;gap:16px;align-items:start;">{chart_wrap}{side_col}</div>'
+                    f'<div{pair}{split_at} style="display:grid;{split_cs}gap:16px;align-items:start;">{chart_wrap}{side_col}</div>'
                 )
         else:
             if s.get("cards_first") and s_cards:
@@ -561,8 +624,9 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
             stage_zoom = 1.06
         else:
             stage_zoom = 1.0
+        meta_attrs, style_attr, cmp_cls = _slide_meta_attrs(s, layout, default_zoom=stage_zoom)
         slide_els.append(
-            f'<section class="slide{dark_cls}{active_cls}" data-index="{idx}"{step_attr} style="--stage-zoom:{stage_zoom};">'
+            f'<section class="slide{dark_cls}{cmp_cls}{active_cls}" data-index="{idx}"{meta_attrs}{step_attr}{style_attr}>'
             f"{head_html}"
             f'<div class="slide-body">{body_html}</div>'
             f'<div class="slide-foot{dark_foot_cls}"><span style="font-weight:500;">{foot_left}</span><span class="pg">{pg_str}</span></div>'
@@ -593,4 +657,4 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str) -> str:
             name = data["design_map"].get(layout, data.get("design"))
             if name:
                 slide_els[index] = slide_els[index].replace('<section ', f'<section data-design="{_esc(name)}" ', 1)
-    return render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_json, target_sec, total, data.get("start_view", "slides"))
+    return render_stage(slide_els, jump_items, notes_json, times_json, presenter_html_json, target_sec, total, data.get("start_view", "slides"), data.get("editable", True), data.get("include_notes") is not False)

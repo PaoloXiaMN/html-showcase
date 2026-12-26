@@ -3,6 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from .designs import DESIGNS
+from .business import LAYOUTS as BUSINESS_LAYOUTS
 from .decks import normalize, cover_offset, save_json, split_list
 from .exporter import audit_html, export_html
 from .renderer import render_document, validate_html
@@ -22,10 +23,11 @@ def repair(deck, audit):
         if not 0 <= i < len(slides):
             continue
         slide = slides[i]
-        if slide.get("layout", "content") not in ("content", "dark", "media-split"):
+        layout = slide.get("layout", "content")
+        if layout not in ("content", "dark", "media-split") + BUSINESS_LAYOUTS:
             continue
         fields = [k for k in ("bullets", "cards", "metrics") if slide.get(k)]
-        if slide.get("layout") != "media-split" and len(fields) == 1 and len(slide[fields[0]]) > 1 and not any(
+        if layout in ("content", "dark") and len(fields) == 1 and len(slide[fields[0]]) > 1 and not any(
                 slide.get(k) for k in ("chart", "diagram", "table", "media", "image", "callout", "hero_quote")):
             field = fields[0]
             items = slide[field]
@@ -56,7 +58,12 @@ def export_checked(args):
     path = Path(args["html_path"]).expanduser().resolve()
     fmt = args["format"]
     output = _name(args.get("output_path") or str(path.with_suffix("." + fmt)), args)
-    result = validate_html(path.read_text(encoding="utf-8"))
+    from .preflight import inspect_saved
+    source = path.read_text(encoding="utf-8")
+    result = validate_html(source)
+    result["preflight"] = inspect_saved(source)
+    if result["preflight"].get("privacy", {}).get("issues"):
+        return dict(result, ok=False, export_blocked=True)
     if result["ok"]:
         result["audit"] = audit_html(str(path), preset=args.get("preset", "desktop"))
         result["ok"] = result["audit"]["ok"]
@@ -127,6 +134,10 @@ def deliver(args):
             break
         changes.extend(dict(action, round=attempt+1) for action in actions)
         data = normalize(candidate)
+    if is_deck and result.get("audit"):
+        result["preflight"]["visual"] = result["audit"].get("consistency", {})
+    if result.get("preflight", {}).get("privacy", {}).get("issues"):
+        return dict(result, export_blocked=True)
     if auto:
         result["changes"] = changes
     if args.get("save_source") or changes:

@@ -29,10 +29,19 @@ QUESTIONS = [
 
 
 def inspect(deck, brief):
-    slides=list(pages(deck))
+    from .facts import resolve_facts
+    resolved_deck, ledger = resolve_facts(deck)
+    slides=list(pages(resolved_deck))
     findings=[]
     def flag(issue, fix):
         findings.append(dict(page=i,issue=issue,fix=fix))
+    i = 1
+    if ledger["needs_review"]:
+        flag("变更后的数据需复核出处", "请复核：" + "、".join(ledger["needs_review"]))
+    if ledger["pending"]:
+        flag("证据账本含待核实条目","定稿前请核实并补齐 facts 条目：" + "、".join(ledger["pending"]))
+    if ledger["missing_source"]:
+        flag("证据账本条目缺少出处","请为以下 facts 条目补充 source 来源：" + "、".join(ledger["missing_source"]))
     for i,s in enumerate(slides,1):
         layout=s.get("layout")
         evidence=" ".join(str(s.get(k,"")) for k in ("source","subtitle","caption","title","lead","items"))
@@ -74,7 +83,8 @@ def defense(slides):
 
 
 def pace(deck, brief, locks):
-    slides=list(pages(deck))
+    from .facts import resolve_facts
+    slides=list(pages(resolve_facts(deck)[0]))
     total=int(brief.get("minutes",0))*60 or _parse_duration(deck.get("duration")) or 1200
     rows=[]
     for i,s in enumerate(slides,1):
@@ -181,7 +191,8 @@ def review(root,state,args):
     deck=state["deck"]
     brief=state["brief"]
     source=dict(deck=deck,brief=brief,locks=state["locks"])
-    slides=list(pages(deck))
+    from .facts import resolve_facts
+    slides=list(pages(resolve_facts(deck)[0]))
     if args.get("ratings") is not None or "answers" in args:
         record=state.get("director")
         if not record or args.get("review_id")!=record["id"]:

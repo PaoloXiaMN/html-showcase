@@ -1,12 +1,28 @@
 # HTML Showcase
 
-[简体中文](README.md) · **English** · [v1.9.1 project guide](docs/v1.9.1.md) · [Apache 2.0](LICENSE)
+[简体中文](README.md) · **English** · [v1.9.5 release notes](docs/v1.9.5.md) · [Apache 2.0](LICENSE)
 
 Turn JSON into offline HTML presentations, proposals, and reports with Python or an AI assistant. Draw on a slide during a talk, then switch the same file to continuous reading. Export a PDF for print or a single slide as a PNG.
 
 ![A fictional book swap. Mysteries account for 38 of 100 books, with display ideas for Sunday on the right.](assets/preview.jpg)
 
 *Slide 2 of the [book swap example](examples/quickstart.json). All data is fictional.*
+
+## v1.9.5 Evidence consistency, measured layout and client privacy checks
+
+[Guide](docs/v1.9.5.md)
+
+## v1.9.4 Ledger editing and delivery consistency
+
+[Release guide](docs/v1.9.4.md) · Offline edits update text, speaker notes, ROI and standard bars. Client sync preserves bindings and stops on conflicts. Partial updates retain evidence and flag changes for review. Locks cover computed values. Regenerate older HTML to use the new editor.
+
+## v1.9.3 Evidence ledger, chart/hotspot studio & fast CDP capture
+
+[Release guide](docs/v1.9.3.md) · Define traceable metrics, safe AST formulas, and source quotes once in `facts`, bind text via `{{key}}` and chart/ROI numbers via `"@key"` across the deck (`--no-notes` strips internal quotes), edit chart datasets and click-to-place `(x%, y%)` product screenshot pins directly in the browser, capture multi-slide PNGs ~5–10x faster via single-session Chrome CDP, and use a compact 12-tool MCP surface (`deck_studio`, `manage_project`) with full backward compatibility.
+
+## v1.9.2 Offline editing & layout tuning
+
+[Release guide](docs/v1.9.2.md) · Newly generated decks and documents include an offline editing and layout panel by default. Open the HTML in a browser and click **编辑与排版** or press `E` to edit text (including SVG chart labels and manual line breaks), clone/reorder/delete repeatable blocks (bullets, cards, KPI strips, table rows), edit speaker notes, and tune per-slide zoom, title size, compact spacing, two-column split ratio/order, and card grid columns with live overflow and orphan-character checks. Save an editable HTML copy (`Ctrl / Cmd + S`), export structured JSON directly in the browser, or sync an edited HTML back into a source file or project via `python3 bin/html-showcase sync-html edited.html --project ./my-project` (MCP: `sync_edited_html`). Pass `data.editable=false` to omit the editor.
 
 ## v1.9.1 Iterative review
 

@@ -25,6 +25,63 @@ class DeliveryTests(unittest.TestCase):
         self.html = self.tmp / "deck.html"
         self.data = {"title": "测试", "slides": [{"title": "A"}, {"title": "B"}]}
 
+    def test_catalog_compatibility(self):
+        for schema in (False, True):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(cli.main(["templates"] + (["--schema"] if schema else [])), 0)
+            local = json.loads(output.getvalue())
+            remote = mcp_server._call_tool("list_templates", {"include_schema": schema})
+            self.assertIn("chrome_binary", remote)
+            self.assertEqual(local["chart_types"], remote["chart_types"])
+            for key, template in remote["templates"].items():
+                self.assertEqual("schema" in template, schema)
+                self.assertEqual(local["templates"][key], {"schema": None, **template})
+
+    def test_shared_audit_keeps_failure_and_metrics(self):
+        self.html.write_text("<html><title>Test</title><body></body></html>")
+        visual = dict(ok=False, score=65, errors=["overflow"], warnings=[], metrics=[{"page": 1}])
+        output = io.StringIO()
+        with patch("html_showcase.checks.audit_html", return_value=visual):
+            with redirect_stdout(output):
+                self.assertEqual(cli.main(["audit", str(self.html)]), 1)
+            report = mcp_server._call_tool("audit_html", {"html_path": str(self.html)})
+        self.assertEqual(json.loads(output.getvalue()), report)
+        self.assertEqual(report["visual_errors"], visual["errors"])
+        self.assertEqual(report["metrics"], visual["metrics"])
+
+    def test_doctor_without_browser(self):
+        output = io.StringIO()
+        with patch("html_showcase.checks.find_chrome", return_value=None):
+            with redirect_stdout(output):
+                self.assertEqual(cli.main(["doctor"]), 2)
+            report = mcp_server._call_tool("doctor", {})
+        self.assertFalse(report["ok"])
+        self.assertEqual(json.loads(output.getvalue())["chrome_error"], report["chrome_error"])
+
+    def test_resolve_once_and_keep_fragment_api(self):
+        from html_showcase import themes
+        from html_showcase.templates import render_slide_deck
+        data = dict(self.data, brand_theme={"accent": "#004488"})
+        with patch.object(themes, "synthesize_brand_theme", wraps=themes.synthesize_brand_theme) as build:
+            result = render_document("slide-deck", data)
+            self.assertEqual(build.call_count, 1)
+        self.assertIn(render_slide_deck(data, "editorial"), result["html"])
+
+    def test_chart_aliases_keep_width_and_rendering(self):
+        from html_showcase.charts import render_chart, WIDE_DIAGRAM_TYPES
+        for alias, kind in [("contrast", "before-after"), ("handoff", "swimlane"),
+                            ("layers", "architecture"), ("cycle", "flywheel"),
+                            ("matrix-2x2", "quadrant"), ("self-test", "checklist"),
+                            ("slip", "review-slip"), ("org-span", "span-compare"),
+                            ("approval-gate", "review-gate"), ("bullet", "bullet-target")]:
+            spec = dict(left={"count": 2}, right={"humans": 1, "ai_per_human": 2},
+                        sources=[{"title": "A"}], items=[{"text": "A", "label": "A", "value": 5}])
+            colors = ["#101010", "#DD4422"]
+            self.assertEqual(alias in WIDE_DIAGRAM_TYPES, kind in WIDE_DIAGRAM_TYPES)
+            self.assertEqual(render_chart(dict(spec, type=alias), colors),
+                             render_chart(dict(spec, type=kind), colors))
+
     def test_large_team(self):
         text = render_span_compare_diagram({"left": {"count": 15}, "right": {"humans": 10, "ai_per_human": 1}})
         for value in ("15 位", "10 位", "10 个 AI"):

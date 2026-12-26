@@ -65,6 +65,8 @@ def needs_source(slide):
 
 
 def describe(deck):
+    from .facts import resolve_facts
+    deck, ledger = resolve_facts(deck)
     slides = deck["slides"]
     arc = ARCS.get(deck.get("style"), ARCS["keynote"])
     offset = int(not deck.get("omit_cover") and slides[0].get("layout") != "cover")
@@ -99,4 +101,4 @@ def describe(deck):
     for issue in visual["issues"]:
         pos = str(issue["page"]) if "page" in issue else f'{issue["start"]}–{issue["end"]}'
         warnings.append(f'第 {pos} 页：{issue["advice"]}')
-    return dict(visual_review=visual, storyboard=rows, total_sec=at, needs_evidence=gaps, warnings=warnings, layout_tips=tips)
+    return dict(visual_review=visual, storyboard=rows, total_sec=at, needs_evidence=gaps, warnings=warnings, layout_tips=tips, facts_summary=ledger)

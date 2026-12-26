@@ -105,6 +105,9 @@ def preview_designs(data, output_path, designs=None, base_dir=None, gallery=Fals
         picks = sorted(picks[:5-offset])
         pages = ([1] if offset else []) + [i+offset+1 for i in picks]
         deck["slides"] = [source[i] for i in picks]
+    # Store identical markup (including embedded assets) once across all designs.
+    # Preserve line endings so each sandboxed preview reconstructs the exact HTML.
+    lines = {}
     entries = []
     for name in names:
         label, theme, use = DESIGNS[name]
@@ -117,9 +120,10 @@ def preview_designs(data, output_path, designs=None, base_dir=None, gallery=Fals
         # Static copies carry no presenter script, navigation state or private notes.
         markup = re.sub(r"<script\b[^>]*>.*?</script>", "", result["html"], flags=re.S | re.I)
         markup = markup.replace('<html lang=', '<html class="static-export" lang=', 1)
-        entries.append([name, label, use, markup])
+        indices = [lines.setdefault(line, len(lines)) for line in markup.splitlines(keepends=True)]
+        entries.append([name, label, use, indices])
     shell = Path(__file__).with_name("studio.html").read_text(encoding="utf8")
-    payload = json.dumps([pages, entries], ensure_ascii=False).replace("<", r"\u003c")
+    payload = json.dumps([pages, entries, list(lines)], ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(shell.replace("/*PAYLOAD*/", payload), encoding="utf8")
     return dict(ok=True, output_path=str(out), designs=names, pages=pages)

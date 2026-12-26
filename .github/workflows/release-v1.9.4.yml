@@ -1,0 +1,36 @@
+name: Publish HTML Showcase v1.9.4
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'PaoloXiaMN/html-showcase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests
+      - run: python3 -B tests/run_editor_regression.py
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish tested snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.9.4 >/dev/null 2>&1; then exit 0; fi
+          git archive --format=zip --prefix=html-showcase-1.9.4/ -o html-showcase-1.9.4.zip "$GITHUB_SHA"
+          sha256sum html-showcase-1.9.4.zip > SHA256SUMS
+          sed 's|(v1.9.3.md)|(https://github.com/PaoloXiaMN/html-showcase/blob/v1.9.4/docs/v1.9.3.md)|g' docs/v1.9.4.md > notes.md
+          gh release create v1.9.4 html-showcase-1.9.4.zip SHA256SUMS --target "$GITHUB_SHA" --title "HTML Showcase v1.9.4 · 账本编辑与交付一致性" --notes-file notes.md

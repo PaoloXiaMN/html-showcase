@@ -32,6 +32,18 @@ class Profiles(unittest.TestCase):
     def call(self,action,**args):
         return _call_tool("design_profile",dict(action=action,**args))
 
+    def test_private_styles_only_match_embedded_logo(self):
+        import hashlib
+        from html_showcase.renderer import render_document
+        logo = "data:image/png;base64,AAAA"
+        folder = self.root / "prefs" / "brand-styles"
+        folder.mkdir(parents=True)
+        css = ".slide{--local-style:1}"
+        (folder / (hashlib.sha256(logo.encode()).hexdigest()+".css")).write_text(css)
+        for value in (logo, logo+"AAAA", ""):
+            result = render_document("slide-deck", dict(self.deck, logo=value))
+            self.assertEqual(css in result["html"], value == logo)
+
     def test_named_revisions(self):
         self.call("save",name="夜读",source=self.example)
         self.call("save",name="夜读",inherit="夜读",settings={"title_px":31})

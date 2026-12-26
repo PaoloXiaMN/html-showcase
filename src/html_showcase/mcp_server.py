@@ -7,15 +7,10 @@ from typing import Any, BinaryIO, Dict, Optional
 
 from . import __version__
 from .profiles import ACTIONS, apply_settings, load_profile, profile
-from .projects import OPS, project, tools as project_tools
-from .charts import SUPPORTED_CHART_TYPES
-from .exporter import (
-    VIEWPORT_PRESETS,
-    audit_html,
-    chrome_launch_diagnostics,
-    extract_brand_theme,
-    find_chrome,
-)
+from .projects import FIELDS as PROJECT_FIELDS, OPS, project
+from .checks import audit_file, catalog, doctor
+from .exporter import VIEWPORT_PRESETS, extract_brand_theme
+from .editor_sync import sync_edited_html
 from .renderer import validate_html
 from .templates import TEMPLATE_REGISTRY
 from .utils import production_dated_path
@@ -24,7 +19,7 @@ from .designs import DESIGNS
 from .themes import THEMES
 from .workflow import deliver, export_checked
 from .library import brand_kit
-from .decks import OPERATIONS, operate, operation_schema
+from .decks import FIELDS as DECK_FIELDS, OPERATIONS, operate
 
 PROTOCOL_VERSION = "2024-11-05"
 
@@ -197,7 +192,6 @@ TOOLS = [
 ]
 
 
-TOOLS.extend(project_tools())
 for tool in TOOLS:
     props = tool["inputSchema"]["properties"]
     if tool["name"] in ("render_html", "export_asset"):
@@ -205,34 +199,94 @@ for tool in TOOLS:
     if tool["name"] == "extract_brand_theme":
         props["logo"] = {"type": "string", "description": "内嵌本地 Logo，返回可复用 brand_kit"}
     if tool["name"] == "render_html":
-        props["profile"]={"type":"string"}
+        props["profile"] = {"type": "string"}
         props["design"] = {"type": "string", "enum": list(DESIGNS)}
         props["brand_kit"] = {"type": "object", "description": "含 brand_theme 与内嵌 logo 的品牌包"}
         props["auto_fix"] = {"type": "boolean", "description": "最多三轮自动拆页或收紧排版，仅限 slide-deck"}
         props["no_notes"] = {"type": "boolean", "description": "演示 HTML 不写入讲者备注。可编辑源稿仍含备注。"}
         props["save_source"] = {"type": "boolean", "description": "保存可编辑 .source.json"}
-TOOLS.append({"name":"design_profile","description":"本机命名偏好和企业品牌。learn 从指定项目统计偏好，inspect 仅读，save 保存新版本，list/show 查询，restore 另存旧版，export 导出独立目录。",
-              "inputSchema":{"type":"object","required":["action"],"properties":{
-                  "action":{"type":"string","enum":list(ACTIONS)},
-                  "projects":{"type":"array","items":{"type":"string"}}, "inherit":{"type":"string"},
-                  "settings":{"type":"object","description":"design, design_map, theme, visual, editing, outputs, start_view, accent, secondary, hero_bg, bg, font, cover_px, title_px, margin, radius"},
-                  "version":{"type":"integer","minimum":1},
-                  **{k:{"type":"string"} for k in ("name","source","project_dir","logo","output_dir")}}}})
-TOOLS.append({"name": "preview_designs", "description": "生成三种视觉方案或十款画廊 HTML，默认不含讲稿",
+
+TOOLS.append({"name": "design_profile", "description": "本机命名偏好和企业品牌。learn 从指定项目统计偏好，inspect 仅读，save 保存新版本，list/show 查询，restore 另存旧版，export 导出独立目录。",
+              "inputSchema": {"type": "object", "required": ["action"], "properties": {
+                  "action": {"type": "string", "enum": list(ACTIONS)},
+                  "projects": {"type": "array", "items": {"type": "string"}}, "inherit": {"type": "string"},
+                  "settings": {"type": "object", "description": "design, design_map, theme, visual, editing, outputs, start_view, accent, secondary, hero_bg, bg, font, cover_px, title_px, margin, radius"},
+                  "version": {"type": "integer", "minimum": 1},
+                  **{k: {"type": "string"} for k in ("name", "source", "project_dir", "logo", "output_dir")}}}})
+TOOLS.append({"name": "preview_designs", "description": "生成三种视觉方案或十五款画廊 HTML，默认不含讲稿",
               "inputSchema": {"type": "object", "required": ["data", "output_path"], "properties": {
                   "data": {"type": "object"}, "output_path": {"type": "string"}, "base_dir": {"type": "string"},
-                  "profile":{"type":"string"}, "gallery": {"type": "boolean"}, "no_date_stamp": {"type": "boolean"},
+                  "profile": {"type": "string"}, "gallery": {"type": "boolean"}, "no_date_stamp": {"type": "boolean"},
                   "designs": {"type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": True,
                               "items": {"type": "string", "enum": list(DESIGNS)}}}}})
-TOOLS.extend({"name": key, "description": value[0], "inputSchema": operation_schema(key)}
-             for key, value in OPERATIONS.items())
+TOOLS.append({
+    "name": "deck_studio",
+    "description": "单稿策划、逐页编辑、拆页、重排、快照版本管理与对照报告（聚合 plan_deck / review_deck / insert_slide / update_slide / duplicate_slide / delete_slide / split_slide / reorder_slides / preview_slide / save_version / list_versions / restore_version / compare_versions）。",
+    "inputSchema": {
+        "type": "object",
+        "required": ["operation"],
+        "properties": {
+            "operation": {
+                "type": "string",
+                "enum": list(OPERATIONS),
+                "description": "；".join(f"{k}: {v[0]}" for k, v in OPERATIONS.items()),
+            },
+            **DECK_FIELDS,
+        },
+    },
+})
+_PROJECT_EXTRA_STRINGS = ("title", "base_dir", "profile", "cycle_id", "review_id", "candidate_id", "stop_reason")
+TOOLS.append({
+    "name": "manage_project",
+    "description": "演示项目全流程管理：需求访谈、叙事分镜、视觉提案、内容锁定、证据账本（update_facts）、七维总监评审、多轮复评（quality_cycle）与客户/内部双版打包交付。",
+    "inputSchema": {
+        "type": "object",
+        "required": ["operation", "project_dir"],
+        "properties": {
+            "operation": {
+                "type": "string",
+                "enum": list(OPS),
+                "description": "；".join(f"{k}: {v[0]}" for k, v in OPS.items()),
+            },
+            "project_dir": {"type": "string", "description": "项目目录路径"},
+            **{k: {"type": "string"} for k in _PROJECT_EXTRA_STRINGS},
+            **PROJECT_FIELDS,
+        },
+    },
+})
+TOOLS.append({
+    "name": "sync_edited_html",
+    "description": "将用户在浏览器中编辑和微调排版后的 HTML 文件（文字、积木增删、图表改数、截图热点坐标、证据账本、分栏比例、缩放、讲者备注）无损提取并回写至 JSON 源稿或演示项目。",
+    "inputSchema": {
+        "type": "object",
+        "required": ["html_path"],
+        "properties": {
+            "html_path": {"type": "string", "description": "浏览器另存或修改后的 .html 文件路径"},
+            "project_dir": {"type": "string", "description": "可选：目标演示项目目录（自动校验 locks、保存快照并更新 deck.json 与 STORYBOARD.md）"},
+            "source_path": {"type": "string", "description": "可选：原 .json / .source.json 路径（用于合并保留 --no-notes 脱敏版未携带的讲稿与证据账本）"},
+            "output_path": {"type": "string", "description": "可选：另存结构化 .json 的输出路径"},
+            "apply": {"type": "boolean", "default": True, "description": "设为 false 时仅预检差异与锁定冲突，不写入文件"},
+            "no_date_stamp": {"type": "boolean", "default": False, "description": "跳过 output_path 的制作日期前缀"},
+        },
+    },
+})
 
 
 def _call_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-    if name=="design_profile":
-        return profile(args["action"],args)
+    if name == "design_profile":
+        return profile(args["action"], args)
+    if name == "manage_project":
+        op = args.get("operation")
+        if op not in OPS:
+            raise ValueError(f"未知项目操作 '{op}'，可选：{', '.join(OPS)}")
+        return project(op, {k: v for k, v in args.items() if k != "operation"})
     if name in OPS:
-        return project(name,args)
+        return project(name, args)
+    if name == "deck_studio":
+        op = args.get("operation")
+        if op not in OPERATIONS:
+            raise ValueError(f"未知单稿操作 '{op}'，可选：{', '.join(OPERATIONS)}")
+        return operate(op, {k: v for k, v in args.items() if k != "operation"})
     if name == "preview_designs":
         path = args["output_path"]
         if not args.get("no_date_stamp"):
@@ -243,21 +297,7 @@ def _call_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         return preview_designs(data, path, args.get("designs"), args.get("base_dir"),
                                args.get("gallery", False))
     if name == "list_templates":
-        include_schema = args.get("include_schema", True)
-        return {
-            "designs": DESIGNS,
-            "chart_types": SUPPORTED_CHART_TYPES,
-            "themes": {k: v["label"] for k, v in THEMES.items()},
-            "chrome_binary": find_chrome(),
-            "templates": {
-                k: {
-                    "title": v["title"],
-                    "description": v["description"],
-                    **({"schema": v["schema"]} if include_schema else {}),
-                }
-                for k, v in TEMPLATE_REGISTRY.items()
-            },
-        }
+        return catalog(args.get("include_schema", True), include_chrome=True)
 
     if name in OPERATIONS:
         return operate(name, args)
@@ -273,20 +313,7 @@ def _call_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         return validate_html(p.read_text(encoding="utf-8"))
 
     if name == "audit_html":
-        p = Path(args["html_path"]).expanduser().resolve()
-        static_res = validate_html(p.read_text(encoding="utf-8"))
-        vis_res = audit_html(str(p), preset=args.get("preset", "desktop"))
-        return {
-            "ok": static_res["ok"] and vis_res["ok"],
-            "score": vis_res.get("score", 100),
-            "layout": vis_res.get("layout"),
-            "pages_audited": vis_res.get("pages_audited"),
-            "static_errors": static_res["errors"],
-            "static_warnings": static_res["warnings"],
-            "visual_errors": vis_res["errors"],
-            "visual_warnings": vis_res["warnings"],
-            "metrics": vis_res.get("metrics", []),
-        }
+        return audit_file(args["html_path"], args.get("preset", "desktop"))
 
     if name == "extract_brand_theme":
         result = extract_brand_theme(
@@ -302,24 +329,16 @@ def _call_tool(name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         return result
 
     if name == "doctor":
-        chrome = find_chrome()
-        diag = (
-            chrome_launch_diagnostics(chrome)
-            if chrome
-            else {"launch_ok": False, "no_sandbox_fallback": False, "detail": "未检测到本机浏览器"}
+        return doctor()
+    if name == "sync_edited_html":
+        return sync_edited_html(
+            html_path=args["html_path"],
+            source_path=args.get("source_path"),
+            output_path=args.get("output_path"),
+            project_dir=args.get("project_dir"),
+            apply=args.get("apply", True),
+            no_date_stamp=args.get("no_date_stamp", False),
         )
-        return {
-            "ok": bool(chrome and diag["launch_ok"]),
-            "version": __version__,
-            "python": sys.version.split()[0],
-            "chrome_detected": bool(chrome),
-            "chrome_binary": chrome,
-            "chrome_launch_ok": diag["launch_ok"],
-            "chrome_no_sandbox_fallback": diag["no_sandbox_fallback"],
-            "chrome_error": diag["detail"],
-            "templates": list(TEMPLATE_REGISTRY.keys()),
-            "themes": list(THEMES.keys()),
-        }
 
     raise ValueError(f"Unknown tool: {name}")
 

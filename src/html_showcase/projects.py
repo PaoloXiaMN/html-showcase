@@ -26,6 +26,7 @@ OPS = {
     "propose_design": ("三种视觉方向，最多五页；选择主风格和按版式混搭", "designs design design_map"),
     "approve_stage": ("记录用户对当前大纲、设计或成品的确认", "stage"),
     "lock_content": ("设置完整锁定列表，page:ID 锁定指定页，空数组解锁", "locks"),
+    "update_facts": ("新增、修改或核实证据账本条目（单点改数联动全稿并更新 FACTS.md）", "facts merge"),
     "verify_changes": ("检查候选稿与已保存稿件的差异，默认不写入", "data apply"),
     "quality_cycle": ("逐轮评审。start 生成原稿截图，score 回传 cycle_id、review_id、ratings 和基于最佳稿的 patches，默认自动生成下一轮。status 恢复，apply 需用户确认最佳稿", "action cycle_id review_id ratings answers target max_rounds patches design scope auto stop_reason"),
     "director_review": ("生成内部商业审查、排练、十问答辩和逐页截图。回传 review_id 与 ratings 完成七维评审", "screenshots review_id ratings answers"),
@@ -47,11 +48,11 @@ FIELDS = {
     "mode": {"type":"string","enum":list(MODES)}, "stage":{"type":"string","enum":list(STAGES)},
     "design":{"type":"string","enum":list(DESIGNS)}, "narrative":{"type":"string","enum":list(ARCS)},
     "outline":{"type":["string","array"]},
-    **{k:{"type":"object"} for k in ("brief","data","design_map","comments")},
-    **{k:{"type":"boolean"} for k in ("apply","defaults","pdf","audit")},
+    **{k:{"type":"object"} for k in ("brief","data","design_map","comments","facts")},
+    **{k:{"type":"boolean"} for k in ("apply","defaults","pdf","audit","merge")},
     **{k:{"type":"array","items":{"type":"string"}} for k in ("locks","skip","designs")},
 }
-REQUIRED = {"apply_profile":["profile"],"start_project":["title"],"approve_stage":["stage"],"lock_content":["locks"]}
+REQUIRED = {"apply_profile":["profile"],"start_project":["title"],"approve_stage":["stage"],"lock_content":["locks"],"update_facts":["facts"]}
 
 
 def tools():
@@ -84,6 +85,9 @@ def save(root, state):
     if state.get("deck"):
         write(root/"deck.json",state["deck"])
         write(root/"STORYBOARD.md",storyboard(state["deck"]))
+        if state["deck"].get("facts") or (root/"FACTS.md").exists():
+            from .facts import format_facts_markdown
+            write(root/"FACTS.md",format_facts_markdown(state["deck"]))
     write(root/"project.json",state)
 
 
@@ -124,11 +128,14 @@ def render(s, path, client=False, audit=False, pdf=False):
 
 
 def package(root,s,args):
+    from .facts import resolve_facts
+    resolved, _ = resolve_facts(s["deck"])
     gate(s,"final")
     outputs=s["brief"].get("outputs","全套")
     stamp=date.today().isoformat()+" "
     dest=root/"delivery"/(stamp+uuid4().hex[:8])
     packages={}
+    checks={}
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         folder=Path(tmp)
         for client,label in [(True,"客户版"),(False,"演讲版")]:
@@ -137,10 +144,11 @@ def package(root,s,args):
             directory=folder/label
             directory.mkdir()
             pdf=client and args.get("pdf",outputs not in ("双版 HTML","仅演讲版"))
-            render(s,directory/(stamp+label+".html"),client,args.get("audit",True),pdf)
+            artifact=render(s,directory/(stamp+label+".html"),client,args.get("audit",True),pdf)
+            checks[label] = artifact["preflight"]
             if not client:
                 notes="\n\n".join(f"## {i}. {p.get('title','')}\n\n{p.get('notes','')}"
-                                     for i,p in enumerate(pages(s["deck"]),1))
+                                     for i,p in enumerate(pages(resolved),1))
                 write(directory/(stamp+"演讲稿.md"),notes)
                 if s.get("director"):
                     folder_review=root/"reviews"/s["director"]["id"]
@@ -154,7 +162,10 @@ def package(root,s,args):
             packages[label]=str(dest/archive.name)
         dest.parent.mkdir(exist_ok=True)
         folder.rename(dest)
-    return packages
+    from .preflight import markdown
+    write(dest/"preflight.json", checks)
+    write(dest/"交付检查.md", markdown(checks))
+    return packages, checks, str(dest/"交付检查.md")
 
 
 def project(name,args):
@@ -254,10 +265,53 @@ def project(name,args):
             if field not in LOCKS and not (field.startswith("page:") and snapshot(deck,field)):
                 raise ValueError("未知锁定项 "+field)
         s["locks"]=args["locks"]
+    elif name=="update_facts":
+        from copy import deepcopy
+        from .facts import facts_report
+        incoming=args.get("facts")
+        if not isinstance(incoming,dict):
+            raise ValueError("facts 必须是对象字典")
+        candidate=deepcopy(deck)
+        if args.get("merge",True):
+            merged_facts=dict(candidate.get("facts") or {})
+            for fk,fv in incoming.items():
+                if fk not in merged_facts and fv is not None:
+                    merged_facts[fk] = fv
+                elif fv is None:
+                    merged_facts.pop(fk,None)
+                else:
+                    old = merged_facts.get(fk)
+                    prior = old if isinstance(old,dict) else {"value": old}
+                    patch = fv if isinstance(fv,dict) else {"value": fv}
+                    item = {**prior, **patch}
+                    if "formula" in patch and patch["formula"]:
+                        item.pop("value", None)
+                        if "status" not in patch and not prior.get("formula"):
+                            item["status"] = "derived"
+                    elif "value" in patch:
+                        item.pop("formula", None)
+                        if prior.get("status") == "derived" and "status" not in patch:
+                            item.pop("status", None)
+                    if (any(item.get(k) != prior.get(k) for k in ("value","formula","unit"))
+                            and (prior.get("source") or prior.get("quote"))
+                            and "needs_review" not in patch):
+                        item["needs_review"] = True
+                    merged_facts[fk] = item
+        else:
+            merged_facts={fk:fv for fk,fv in incoming.items() if fv is not None}
+        if not merged_facts and deck.get("facts"):
+            usage = facts_report(deck)
+            if usage["total"] > len(usage["unused"]):
+                raise ValueError("不能清空仍被引用的证据账本")
+        candidate["facts"]=merged_facts
+        candidate=normalize(candidate)
+        replace_deck(root,s,candidate)
+        result["facts_summary"]=facts_report(candidate)
+        result["facts_md"]=str(root/"FACTS.md")
     elif name=="verify_changes":
         candidate=normalize(args["data"] if "data" in args else read(root/"deck.json"))
         result=changes(deck,candidate,s["locks"])
-        if result["global_fields"] and any(x.startswith("page:") for x in s["locks"]):
+        if set(result["global_fields"]) - {"facts"} and any(x.startswith("page:") for x in s["locks"]):
             result["violations"].append("page:global")
         if args.get("apply"):
             if result["violations"]:
@@ -312,6 +366,7 @@ def project(name,args):
         review["rehearsal"]=director.pace(deck,b,s["locks"])
         if prefs:
             review["profile_differences"]=profile_review(deck,prefs)
+        review["preflight"]=preview["preflight"]
         review["audit"]=preview.get("audit","未运行 Chrome")
         write(root/"reviews/review.json",review)
         s["review"]=preview["output_path"]
@@ -328,7 +383,7 @@ def project(name,args):
             if prefs:
                 review["profile_differences"]=profile_review(deck,prefs)
             write(root/"reviews/review.json",review)
-        result["packages"]=package(root,s,args)
+        result["packages"],result["preflight"],result["preflight_path"]=package(root,s,args)
         s["last_delivery"]=result["packages"]
     else:
         raise ValueError("未知项目操作")

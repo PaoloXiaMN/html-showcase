@@ -109,7 +109,9 @@ def pages(deck):
 
 
 def storyboard(deck):
+    from .facts import resolve_facts
     rows = describe(deck)["storyboard"]
+    deck, _ = resolve_facts(deck)
     lines = ["# 逐页分镜"]
     for i, (row, slide) in enumerate(zip(rows, pages(deck))):
         nxt = rows[i+1]["title"] if i+1 < len(rows) else "收束与行动"
@@ -137,17 +139,19 @@ def snapshot(deck, field):
             for k, v in obj.items():
                 if k in ("id", "_showcase"):
                     continue
-                if field == "data" and k in ("design","design_map","time","duration","layout","style","start_view","wrap","rationale","transition"):
+                if field == "data" and k in ("design","design_map","time","duration","layout","style","start_view","wrap","rationale","transition",
+                                             "zoom","title_px","split_ratio","swap_cols","compact","cards_layout","media_position","chart_position","dark","light"):
                     continue
                 name = path+"/"+k
                 group = ("notes" if k in ("notes","cover_notes") else
                          "brand" if k in ("typography","brand_theme","theme_overrides","logo","cover_logo","client_logo","brand_color","extra_css","theme") else
-                         "data" if k in ("cost","benefit","calculate","source","sources","metric","metrics","chart","diagram","table","value","unit","delta","support","hero_metric","evidence") else None)
+                         "data" if k in ("facts","cost","benefit","calculate","source","sources","metric","metrics","chart","diagram","table","value","unit","delta","support","hero_metric","evidence") else None)
                 if group == field:
                     result[name] = v
                 elif field == "text" and group not in ("brand","notes") and k not in (
                         "layout","design","design_map","style","time","duration","start_view","cards_layout",
-                        "chart_position","tone","signal","icon","wrap","color","role","transition","rationale"):
+                        "chart_position","media_position","zoom","title_px","split_ratio","swap_cols","compact","dark","light",
+                        "tone","signal","icon","wrap","color","role","transition","rationale"):
                     result.update(extract(v, name))
                 elif not group and field != "text":
                     result.update(extract(v, name))
@@ -171,27 +175,35 @@ def snapshot(deck, field):
 
 def changes(before, after, locks):
     groups = list(dict.fromkeys(list(LOCKS)+locks))
-    diff = [k for k in groups if snapshot(before,k) != snapshot(after,k)]
+    from .facts import resolve_facts
+    old_view, _ = resolve_facts(before)
+    new_view, _ = resolve_facts(after)
+    diff = [k for k in groups if snapshot(before,k) != snapshot(after,k)
+            or snapshot(old_view,k) != snapshot(new_view,k)]
     old = {s["id"]:s for s in before["slides"]}
     new = {s["id"]:s for s in after["slides"]}
+    rendered_old = {s["id"]:s for s in old_view["slides"]}
+    rendered_new = {s["id"]:s for s in new_view["slides"]}
     return dict(changed=diff, violations=[k for k in locks if k in diff],
-                pages=sorted(k for k in old.keys() | new.keys() if old.get(k)!=new.get(k)),
+                pages=sorted(k for k in old.keys() | new.keys() if old.get(k)!=new.get(k) or rendered_old.get(k)!=rendered_new.get(k)),
                 global_fields=sorted(k for k in before.keys() | after.keys()
                                      if k!="slides" and before.get(k)!=after.get(k)))
 
 
 def report(deck, brief, comments):
+    from .facts import facts_report, resolve_facts
+    resolved_deck, ledger = resolve_facts(deck)
     review = describe(deck)
-    titles = [s.get("title","").strip() for s in pages(deck)]
+    titles = [s.get("title","").strip() for s in pages(resolved_deck)]
     gaps = review["needs_evidence"]
     seconds = review["total_sec"]
     return {
         "content": {"重复标题": sorted({t for t in titles if t and titles.count(t)>1}),
                     "缺少标题": [i for i,t in enumerate(titles,1) if not t], "目标": brief.get("goal","待确认")},
         "visual": {"结构提醒": review["visual_review"]["issues"], "版式建议": review["layout_tips"]},
-        "data": {"待补依据的页面ID": gaps, "事实核验": "仅检查来源标注，未自动核实原始数据"},
+        "data": {"待补依据的页面ID": gaps, "证据账本": ledger, "事实核验": "仅检查来源标注，未自动核实原始数据"},
         "coach": {"分配秒数": seconds, "目标秒数": int(brief.get("minutes",0))*60,
-                  "未写讲稿": [i for i,s in enumerate(pages(deck),1) if not s.get("notes")],
+                  "未写讲稿": [i for i,s in enumerate(pages(resolved_deck),1) if not s.get("notes")],
                   "提醒": review["warnings"]},
         "host_comments": deepcopy(comments),
     }

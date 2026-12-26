@@ -6,48 +6,35 @@ import math
 import re
 from typing import Any, Dict, List, Optional
 
-from .diagrams import (
-    render_architecture_diagram,
-    render_before_after_diagram,
-    render_checklist_diagram,
-    render_flow_diagram,
-    render_flywheel_diagram,
-    render_gantt_chart,
-    render_quadrant_chart,
-    render_review_gate_diagram,
-    render_review_slip_diagram,
-    render_span_compare_diagram,
-    render_swimlane_diagram,
-    render_timeline_diagram,
-)
-
-SUPPORTED_CHART_TYPES = [
-    # 12 Client & Keynote Business Diagrams
-    "before-after",
-    "flow",
-    "swimlane",
-    "architecture",
-    "flywheel",
-    "quadrant",
-    "gantt",
-    "timeline",
-    "checklist",
-    "review-slip",
-    "span-compare",
-    "review-gate",
-    # 8 Numeric & diagnostic data charts
-    "bar",
-    "waterfall",
-    "line",
-    "donut",
-    "funnel",
-    "radar",
-    "bullet-target",
-    "progress",
-]
-
-
+from . import diagrams
 from .utils import _esc
+
+# Keep public display order, renderer and historical names together.
+_DIAGRAMS = {
+    "before-after": diagrams.render_before_after_diagram,
+    "flow": diagrams.render_flow_diagram,
+    "swimlane": diagrams.render_swimlane_diagram,
+    "architecture": diagrams.render_architecture_diagram,
+    "flywheel": diagrams.render_flywheel_diagram,
+    "quadrant": diagrams.render_quadrant_chart,
+    "gantt": diagrams.render_gantt_chart,
+    "timeline": diagrams.render_timeline_diagram,
+    "checklist": diagrams.render_checklist_diagram,
+    "review-slip": diagrams.render_review_slip_diagram,
+    "span-compare": diagrams.render_span_compare_diagram,
+    "review-gate": diagrams.render_review_gate_diagram,
+}
+_ALIASES = {
+    "contrast": "before-after", "handoff": "swimlane", "layers": "architecture",
+    "cycle": "flywheel", "matrix-2x2": "quadrant", "self-test": "checklist",
+    "slip": "review-slip", "org-span": "span-compare", "approval-gate": "review-gate",
+    "bullet": "bullet-target",
+}
+_WIDE = {"flow", "before-after", "swimlane", "architecture", "gantt", "checklist", "span-compare", "review-gate"}
+WIDE_DIAGRAM_TYPES = _WIDE | {alias for alias, name in _ALIASES.items() if name in _WIDE}
+SUPPORTED_CHART_TYPES = [
+    *_DIAGRAMS, "bar", "waterfall", "line", "donut", "funnel", "radar", "bullet-target", "progress",
+]
 
 
 def _svg_uid(seed: str) -> str:
@@ -863,41 +850,22 @@ def auto_flow_from_bullets(bullets: List[str]) -> Optional[Dict[str, Any]]:
 
 
 def render_chart(chart_spec: Dict[str, Any], palette: List[str]) -> str:
-    ctype = infer_chart_type(chart_spec)
+    inferred = infer_chart_type(chart_spec)
+    ctype = _ALIASES.get(inferred, inferred)
+    if ctype in _DIAGRAMS:
+        render = _DIAGRAMS[ctype]
+        return render(chart_spec, palette) if ctype == "flywheel" else render(chart_spec)
+
     items = chart_spec.get("items") or chart_spec.get("stages") or []
     unit = chart_spec.get("unit") or ""
     target = chart_spec.get("target")
     target_label = chart_spec.get("target_label") or "目标"
 
-    if ctype == "flow":
-        return render_flow_diagram(chart_spec)
-    if ctype in ("before-after", "contrast"):
-        return render_before_after_diagram(chart_spec)
-    if ctype in ("swimlane", "handoff"):
-        return render_swimlane_diagram(chart_spec)
-    if ctype in ("architecture", "layers"):
-        return render_architecture_diagram(chart_spec)
-    if ctype in ("flywheel", "cycle"):
-        return render_flywheel_diagram(chart_spec, palette)
-    if ctype in ("quadrant", "matrix-2x2"):
-        return render_quadrant_chart(chart_spec)
-    if ctype == "gantt":
-        return render_gantt_chart(chart_spec)
-    if ctype == "timeline":
-        return render_timeline_diagram(chart_spec)
-    if ctype in ("checklist", "self-test"):
-        return render_checklist_diagram(chart_spec)
-    if ctype in ("review-slip", "slip"):
-        return render_review_slip_diagram(chart_spec)
-    if ctype in ("span-compare", "org-span"):
-        return render_span_compare_diagram(chart_spec)
-    if ctype in ("review-gate", "approval-gate"):
-        return render_review_gate_diagram(chart_spec)
     if ctype == "waterfall":
         return render_waterfall_chart(items, unit=unit)
     if ctype == "radar":
         return render_radar_chart(chart_spec, palette)
-    if ctype in ("bullet-target", "bullet"):
+    if ctype == "bullet-target":
         return render_bullet_target_chart(items, unit=unit)
     if ctype == "funnel":
         return render_funnel_chart(items, palette, unit=unit)

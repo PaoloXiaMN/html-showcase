@@ -1,19 +1,19 @@
 """Standalone CLI for html-showcase (works with any shell-capable agent)."""
 
 import argparse
-from .charts import SUPPORTED_CHART_TYPES
 import json
 import sys
 from pathlib import Path
 
-from . import __version__
+from .checks import audit_file, catalog, doctor
 from .projects import OPS, project
 from .guide import guide
 from .profiles import ACTIONS, apply_settings, load_profile, profile
 from .advisor import MODES
 from .studio import preview_designs
 from .designs import DESIGNS
-from .exporter import VIEWPORT_PRESETS, audit_html, chrome_launch_diagnostics, extract_brand_theme, find_chrome
+from .exporter import VIEWPORT_PRESETS, extract_brand_theme
+from .editor_sync import sync_edited_html
 from .renderer import validate_html
 from .workflow import deliver, export_checked
 from .decks import operate, OPERATIONS
@@ -23,22 +23,17 @@ from .themes import THEMES
 from .utils import production_dated_path
 
 
+def _print_json(result, status=0):
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return status
+
+
 def cmd_templates(args: argparse.Namespace) -> int:
-    payload = {
-        "designs": DESIGNS,
-        "chart_types": SUPPORTED_CHART_TYPES,
-        "themes": {k: v["label"] for k, v in THEMES.items()},
-        "templates": {
-            k: {
-                "title": v["title"],
-                "description": v["description"],
-                "schema": v["schema"] if args.schema else None,
-            }
-            for k, v in TEMPLATE_REGISTRY.items()
-        },
-    }
-    print(json.dumps(payload, ensure_ascii=False, indent=2))
-    return 0
+    payload = catalog(args.schema)
+    if not args.schema:  # CLI historically returns null where MCP omits the key.
+        for template in payload["templates"].values():
+            template["schema"] = None
+    return _print_json(payload)
 
 
 def cmd_profile(args):
@@ -48,8 +43,7 @@ def cmd_profile(args):
     else:
         params.pop("settings")
     result=profile(args.action,params)
-    print(json.dumps(result,ensure_ascii=False,indent=2))
-    return 0
+    return _print_json(result)
 
 
 def cmd_project(args):
@@ -63,8 +57,7 @@ def cmd_project(args):
         params["profile"]=args.profile
     params["project_dir"] = args.project_dir
     result = project(args.operation, params)
-    print(json.dumps(result,ensure_ascii=False,indent=2))
-    return 0
+    return _print_json(result)
 
 
 def cmd_studio(args):
@@ -79,8 +72,7 @@ def cmd_studio(args):
         result = preview_designs(data, production_dated_path(args.output) if not args.no_date_stamp else args.output,
                                  args.designs, data.get("_showcase", {}).get("base_dir") or str(source.parent),
                                  args.command == "gallery")
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0
+    return _print_json(result)
 
 
 def cmd_render(args: argparse.Namespace) -> int:
@@ -106,27 +98,12 @@ def cmd_render(args: argparse.Namespace) -> int:
                        embed_images=not args.no_embed_images, brand_theme=theme_overrides, brand_kit=kit,
                        base_dir=args.base_dir or data.get("_showcase", {}).get("base_dir") or
                        (str(Path(args.data).parent) if args.data != "-" else None)))
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0 if res["ok"] else 1
+    return _print_json(res, 0 if res["ok"] else 1)
 
 
 def cmd_audit(args: argparse.Namespace) -> int:
-    text = Path(args.input).read_text(encoding="utf-8")
-    static_res = validate_html(text)
-    vis_res = audit_html(args.input, preset=args.preset)
-    combined = {
-        "ok": static_res["ok"] and vis_res["ok"],
-        "score": vis_res.get("score", 100),
-        "layout": vis_res.get("layout"),
-        "pages_audited": vis_res.get("pages_audited"),
-        "static_errors": static_res["errors"],
-        "static_warnings": static_res["warnings"],
-        "visual_errors": vis_res["errors"],
-        "visual_warnings": vis_res["warnings"],
-        "metrics": vis_res.get("metrics", []),
-    }
-    print(json.dumps(combined, ensure_ascii=False, indent=2))
-    return 0 if combined["ok"] else 1
+    result = audit_file(args.input, args.preset)
+    return _print_json(result, 0 if result["ok"] else 1)
 
 
 def cmd_brand(args: argparse.Namespace) -> int:
@@ -149,14 +126,12 @@ def cmd_brand(args: argparse.Namespace) -> int:
         md.parent.mkdir(parents=True, exist_ok=True)
         md.write_text(res["design_md"], encoding="utf-8")
         res["saved_design_md"] = str(md)
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0
+    return _print_json(res)
 
 
 def cmd_export(args: argparse.Namespace) -> int:
     res = export_checked(dict(vars(args), html_path=args.input, output_path=args.output))
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0 if res["ok"] else 1
+    return _print_json(res, 0 if res["ok"] else 1)
 
 
 def cmd_deck(args):
@@ -173,42 +148,37 @@ def cmd_deck(args):
     if args.no_date_stamp:
         params["no_date_stamp"] = True
     res = operate(args.operation, params)
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0 if res["ok"] else 1
+    return _print_json(res, 0 if res["ok"] else 1)
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
     text = Path(args.input).read_text(encoding="utf-8")
     res = validate_html(text)
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0 if res["ok"] else 1
+    return _print_json(res, 0 if res["ok"] else 1)
+
+
+def cmd_sync_html(args: argparse.Namespace) -> int:
+    res = sync_edited_html(
+        html_path=args.input,
+        source_path=args.source,
+        output_path=args.output,
+        project_dir=args.project,
+        apply=not args.dry_run,
+        no_date_stamp=args.no_date_stamp,
+    )
+    has_violation = bool(res.get("verify", {}).get("violations"))
+    return _print_json(res, 1 if has_violation or not res.get("ok") else 0)
 
 
 def cmd_doctor(_args: argparse.Namespace) -> int:
-    chrome = find_chrome()
-    diag = (
-        chrome_launch_diagnostics(chrome)
-        if chrome
-        else {"launch_ok": False, "no_sandbox_fallback": False, "detail": "未检测到本机浏览器"}
+    result = doctor()
+    ok = result.pop("ok")
+    result["hint"] = (
+        "受限环境下已自动启用 --no-sandbox 回退，导出与门禁可正常使用。"
+        if result["chrome_no_sandbox_fallback"]
+        else "如需在服务器/容器运行，可用 HTML_SHOWCASE_CHROME 指定浏览器可执行文件。"
     )
-    res = {
-        "version": __version__,
-        "python": sys.version.split()[0],
-        "chrome_detected": bool(chrome),
-        "chrome_binary": chrome,
-        "chrome_launch_ok": diag["launch_ok"],
-        "chrome_no_sandbox_fallback": diag["no_sandbox_fallback"],
-        "chrome_error": diag["detail"],
-        "hint": (
-            "受限环境下已自动启用 --no-sandbox 回退，导出与门禁可正常使用。"
-            if diag["no_sandbox_fallback"]
-            else "如需在服务器/容器运行，可用 HTML_SHOWCASE_CHROME 指定浏览器可执行文件。"
-        ),
-        "templates": list(TEMPLATE_REGISTRY.keys()),
-        "themes": list(THEMES.keys()),
-    }
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0 if chrome and diag["launch_ok"] else 2
+    return _print_json(result, 0 if ok else 2)
 
 
 def cmd_init_mcp(args: argparse.Namespace) -> int:
@@ -338,6 +308,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_val = sub.add_parser("validate", help="Validate an HTML file for self-contained compliance")
     p_val.add_argument("input", help="HTML file path")
     p_val.set_defaults(func=cmd_validate)
+
+    p_sync = sub.add_parser("sync-html", help="Sync text, block and layout edits from an edited HTML file back to JSON or project")
+    p_sync.add_argument("input", help="Edited .html file path")
+    p_sync.add_argument("--source", help="Optional original .json / .source.json to preserve stripped notes or metadata")
+    p_sync.add_argument("--project", help="Optional guided project directory (checks locks, snapshots version, updates deck.json)")
+    p_sync.add_argument("-o", "--output", help="Optional output .json file path")
+    p_sync.add_argument("--dry-run", action="store_true", help="Preview diffs and lock checks without writing files")
+    p_sync.add_argument("--no-date-stamp", action="store_true", help="Skip production-date filename prefix on -o")
+    p_sync.set_defaults(func=cmd_sync_html)
 
     p_doc = sub.add_parser("doctor", help="Check runtime & Chrome availability")
     p_doc.set_defaults(func=cmd_doctor)

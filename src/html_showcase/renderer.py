@@ -1,17 +1,18 @@
 """Self-contained single-file HTML builder with Executive Motion Engine & static validator."""
 
 import base64
+import hashlib
 import html
 import mimetypes
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .motion import build_motion_css, build_motion_js
+from .motion import motion_assets
 from .templates import TEMPLATE_REGISTRY
 from .templates.schemas import validate_input
 from .designs import design_css, mixed_css
-from .themes import THEMES, build_base_css
+from .themes import THEMES, css_for_theme, resolve_theme
 
 LARGE_IMAGE_WARN_BYTES = int(1.5 * 1024 * 1024)
 LARGE_HTML_WARN_BYTES = 8 * 1024 * 1024
@@ -117,6 +118,19 @@ def _sanitize_extra_css(raw_css: Any) -> str:
     return CLOSE_STYLE_RE.sub(r"<\\/style", str(raw_css))
 
 
+def _local_brand_css(data):
+    """Match a trusted local stylesheet to an embedded logo, never a deck-supplied path."""
+    logo = data.get("logo")
+    if not isinstance(logo, str) or not logo.startswith("data:image/"):
+        return ""
+    from .profiles import _home
+    key = hashlib.sha256(logo.encode()).hexdigest()
+    path = _home().parent / "brand-styles" / (key + ".css")
+    if path.is_symlink() or not path.is_file():
+        return ""
+    return _sanitize_extra_css(path.read_text(encoding="utf-8"))
+
+
 def render_document(
     template: str,
     data: Dict[str, Any],
@@ -133,20 +147,28 @@ def render_document(
     if theme not in THEMES:
         raise ValueError(f"未知主题 '{theme}'，可用主题：{', '.join(THEMES.keys())}")
 
+    raw_data = data
+    from .facts import resolve_facts
+    data, ledger = resolve_facts(raw_data)
     validate_input(data, TEMPLATE_REGISTRY[template]["schema"])
     effective_overrides = theme_overrides or data.get("brand_theme") or data.get("theme_overrides")
-    render_data = data
-    if effective_overrides:
-        # Single source of truth: every template renderer resolves the theme from
-        # data["brand_theme"], so force the winning overrides into that field.
-        render_data = dict(data)
-        render_data["brand_theme"] = effective_overrides
-        render_data.pop("theme_overrides", None)
-
     is_deck = template == "slide-deck"
+    brand_css = _local_brand_css(data) if is_deck else ""
+    # SVG charts resolve their colors before the browser applies CSS.
+    palette = re.search(r"--chart-palette:\s*(#[0-9A-Fa-f]{6}(?:,#[0-9A-Fa-f]{6}){1,11});", brand_css)
+    if palette and not (effective_overrides or {}).get("chart_palette"):
+        effective_overrides = dict(effective_overrides or {}, chart_palette=palette[1])
+    tokens = resolve_theme(theme, effective_overrides)
     entry = TEMPLATE_REGISTRY[template]
-    body_html = entry["renderer"](render_data, theme)
-    base_css = build_base_css(theme, is_slide_deck=is_deck, theme_overrides=effective_overrides)
+    render_data = data
+    templates, bindings = [], []
+    if ledger["total"] and data.get("editable", True) and data.get("include_notes") is not False:
+        from .editor_sync import mark_text_bindings, attach_text_bindings
+        render_data = mark_text_bindings(raw_data, data, templates)
+    body_html = entry["renderer"](render_data, theme, palette=tokens["chart_palette"].split(","))
+    if templates:
+        body_html, bindings = attach_text_bindings(body_html, templates)
+    base_css = css_for_theme(tokens, is_deck)
     if is_deck and data.get("design_map"):
         base_css += mixed_css(data)
     elif is_deck and data.get("design"):
@@ -158,15 +180,19 @@ def render_document(
         from .business import LAYOUTS, CSS
         if any(s.get("layout") in LAYOUTS for s in data.get("slides", [])):
             base_css += CSS
-    motion_css = build_motion_css()
-    motion_js = build_motion_js()
+    motion_css, motion_js = motion_assets(body_html, freeform=template == "freeform")
     if is_deck and any(s.get("walkthrough") for s in data.get("slides", [])):
         from .walkthrough import CSS as walk_css, SCRIPT
         base_css += walk_css
         motion_js += SCRIPT
+    base_css += brand_css
     extra_css = _sanitize_extra_css(data.get("extra_css"))
     page_title = html.escape(str(data.get("title") or entry["title"]))
     layout_attr = ' data-layout="slide-deck"' if is_deck else ' data-layout="document"'
+
+    if not is_deck and data.get("editable", True):
+        from .text_editor import EDITOR
+        body_html += EDITOR
 
     height_probe_js = (
         ""
@@ -212,6 +238,10 @@ def render_document(
             hints["design"]=data["design"]
         metadata="".join(f'<meta name="hs-{k}" content="{html.escape(str(v), quote=True)}">' for k,v in hints.items())
         full_html=full_html.replace("</head>",metadata+"</head>",1)
+    if raw_data.get("editable", True):
+        from .editor_sync import pack_editable_source
+        source_tag = pack_editable_source(template, raw_data, theme, bindings)
+        full_html = full_html.replace("</head>", source_tag + "</head>", 1)
     img_warnings: List[str] = []
     embedded_images = 0
     if embed_images:
@@ -221,6 +251,12 @@ def render_document(
         img_warnings = img_res["warnings"]
 
     validation = validate_html(full_html)
+    if ledger["needs_review"]:
+        validation["warnings"].append("数据变更后需复核出处：" + "、".join(ledger["needs_review"]))
+    if ledger["pending"]:
+        validation["warnings"].append(
+            f"证据账本含 {len(ledger['pending'])} 项待核实数据（{', '.join(ledger['pending'])}），对外定稿前请核实。"
+        )
     for warning in img_warnings:
         if warning.startswith("本地图片未找到"):
             validation["errors"].append(warning)
@@ -235,6 +271,18 @@ def render_document(
             f"生成的单文件 HTML 体积较大（{mb:.1f} MB > 8 MB），建议压缩内联图片以提升打开速度。"
         )
 
+    preflight = {}
+    if is_deck:
+        from .preflight import evidence, privacy
+        preflight["evidence"] = evidence(raw_data)
+        if data.get("include_notes") is False:
+            check = privacy(full_html, raw_data)
+            preflight["privacy"] = check
+            if check["issues"]:
+                validation["ok"] = False
+                validation["errors"].append("客户版隐私检查未通过：" + ", ".join(check["issues"]))
+                full_html = None
+                output_path = None
     written_path = None
     if output_path:
         out = Path(output_path).expanduser().resolve()
@@ -249,6 +297,7 @@ def render_document(
         "output_path": written_path,
         "bytes": html_bytes,
         "embedded_images": embedded_images,
+        "preflight": preflight,
         "errors": validation["errors"],
         "warnings": validation["warnings"],
         "html": full_html if not output_path else None,

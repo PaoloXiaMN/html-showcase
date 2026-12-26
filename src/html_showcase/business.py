@@ -10,8 +10,19 @@ CSS = """
 .biz .biz-head{flex:none}
 .biz .biz-title{font-size:43px;line-height:1.25;margin:0;font-weight:700}
 .biz .biz-tag{font:600 16px var(--font-mono);letter-spacing:.11em;color:var(--signal);margin:0 0 12px}
-.biz .biz-main{display:flex;align-items:center;flex:1;min-height:0;gap:52px}
+.biz .biz-main{display:flex;align-items:center;flex:1;min-height:0;gap:52px;zoom:var(--stage-zoom,1)}
 .biz .biz-main>*{min-width:0;flex:1}
+.biz .biz-main[data-hs-swap="1"]{flex-direction:row-reverse}
+.biz .biz-main[style*="--hs-flex-a"]>:first-child{flex:var(--hs-flex-a)!important}
+.biz .biz-main[style*="--hs-flex-b"]>:last-child{flex:var(--hs-flex-b)!important;order:0}
+.slide.biz.slide-compact{padding:28px 52px 18px;gap:14px}
+.slide.biz.slide-compact .biz-copy{font-size:21px;line-height:1.52}
+.slide.biz.slide-compact .biz-entry{padding-top:10px;font-size:19px}
+.slide.biz.slide-compact .biz-entry strong{font-size:23px;margin-bottom:4px}
+.slide.biz.slide-compact .biz-layer{padding:13px 18px;font-size:19px}
+.slide.biz.slide-compact .biz-row{padding:10px 8px;font-size:18px}
+.biz.biz-light{background-color:var(--bg)!important;color:var(--ink)!important;--signal:var(--accent-ink)!important;--ink-soft:var(--ink-soft)!important;--border-strong:var(--border-strong)!important}
+.biz.biz-light .slide-foot,.biz.biz-light .pg{color:var(--ink-soft)!important;border-color:var(--border)!important}
 .biz .biz-copy{font-size:25px;line-height:1.7;max-width:820px}
 .biz .biz-sub{font-size:21px;color:var(--ink-soft);line-height:1.6}
 .biz .biz-num{font:650 118px/1.14 var(--font-num);letter-spacing:-.05em;color:var(--signal)}
@@ -105,39 +116,81 @@ def metric(s, items):
     return f"{(end-base)/base:+.1%}"
 
 
-def compose(s, idx, active, page, confidentiality):
+def _split_attrs(s):
+    attrs = []
+    if s.get("swap_cols"):
+        attrs.append(' data-hs-swap="1"')
+    ratio = str(s.get("split_ratio") or "")
+    if ":" in ratio:
+        parts = ratio.split(":", 1)
+        try:
+            a, b = float(parts[0]), float(parts[1])
+            if a > 0 and b > 0:
+                attrs.append(f' data-hs-split="{esc(ratio)}" style="--hs-flex-a:{a:g};--hs-flex-b:{b:g};"')
+        except ValueError:
+            pass
+    return "".join(attrs)
+
+
+def compose(s, idx, active, page, confidentiality, step_attr=""):
     layout = s["layout"]
     items = s.get("items", [])
     if layout not in ("hero-stage","thesis","impact") and not (layout in ("workspace","product-focus") and s.get("image")):
         if not isinstance(items,list) or not 1 <= len(items) <= 5 or not all(isinstance(it,dict) and it.get("title") for it in items):
             raise ValueError(f"{layout} 需要 1–5 个带 title 的 items")
     tag = f'<div class="biz-tag">{esc(s.get("eyebrow") or layout.upper())}</div>'
-    title = f'<h2 class="biz-title">{esc(s.get("title"))}</h2>'
+    pre_t = ' data-hs-preline=""' if "\n" in str(s.get("title") or "") else ""
+    pre_c = ' data-hs-preline=""' if "\n" in str(s.get("subtitle") or "") else ""
+    title = f'<h2 class="biz-title"{pre_t}>{esc(s.get("title"))}</h2>'
     head = f'<div class="biz-head">{tag}{title}</div>'
-    copy = f'<div class="biz-copy">{esc(s.get("subtitle"))}</div>'
+    copy = f'<div class="biz-copy"{pre_c}>{esc(s.get("subtitle"))}</div>'
     value = metric(s, items)
     number = f'<div class="biz-num">{esc(value)}</div>' if value is not None else ""
     detail = f'<div>{number}{copy}</div>'
+    two_col = False
     if s.get("walkthrough"):
         from .walkthrough import render
         body = render(s,items)
     elif layout in ("hero-stage","thesis"):
         head = ""
+        two_col = layout == "hero-stage"
         body = f'<div>{tag}{title}{copy}</div>' + (sculpture() if layout=="hero-stage" else "")
     elif layout=="impact":
+        two_col = True
         body = f'<div>{number}<div class="biz-sub">{esc(s.get("caption"))}</div></div>'+copy
     elif layout in ("product-focus","workspace"):
+        two_col = layout == "product-focus"
         body = (detail if layout=="product-focus" else "")+screen(s,items)
     elif layout=="stack":
         body = '<div class="biz-stack">'+''.join(f'<div class="biz-layer"><b>{esc(it["title"])}</b>{esc(it.get("desc"))}</div>' for it in items)+'</div>'
     elif layout in ("comparison","insight"):
+        two_col = True
         body = detail + bars(s,items)
     elif layout=="decision":
+        two_col = True
         body = detail + '<div class="biz-list">'+entries(items)+'</div>'
     else:
         body = '<div class="biz-steps">'+entries(items)+'</div>'
     foot = esc(s.get("source") or s.get("foot_point")) or ("来源待补充" if layout in ("impact","comparison","insight") else "")
     kind = "hero" if layout=="hero-stage" else layout
-    return (f'<section class="slide biz biz-{kind}{active}" data-index="{idx}">{head}'
-            f'<div class="biz-main">{body}</div><div class="slide-foot"><span>{foot}</span>'
+    extra_cls = (
+        (" slide-compact" if s.get("compact") else "")
+        + (" slide-dark" if s.get("dark") and layout not in ("hero-stage", "decision") else "")
+        + (" biz-light" if s.get("light") and layout in ("hero-stage", "decision") else "")
+    )
+    id_attr = f' data-slide-id="{esc(s["id"])}"' if s.get("id") else ""
+    styles = []
+    if s.get("zoom") is not None:
+        styles.append(f"--stage-zoom:{float(s['zoom']):.3g};")
+    elif s.get("compact"):
+        styles.append("--stage-zoom:0.94;")
+    if s.get("title_px") is not None:
+        styles.append(f"--slide-title-px:{int(s['title_px'])}px;")
+    style_attr = f' style="{"".join(styles)}"' if styles else ""
+    zoom_attr = f' data-hs-zoom="{float(s["zoom"]):.3g}"' if s.get("zoom") is not None else ""
+    tpx_attr = f' data-hs-title-px="{int(s["title_px"])}"' if s.get("title_px") is not None else ""
+    cmp_attr = ' data-hs-compact="1"' if s.get("compact") else ""
+    main_attrs = (' data-split-grid="flex"' + _split_attrs(s)) if two_col else ""
+    return (f'<section class="slide biz biz-{kind}{extra_cls}{active}" data-index="{idx}" data-layout="{esc(layout)}"{id_attr}{step_attr}{zoom_attr}{tpx_attr}{cmp_attr}{style_attr}>{head}'
+            f'<div class="biz-main"{main_attrs}>{body}</div><div class="slide-foot"><span>{foot}</span>'
             f'<span>{confidentiality}　<span class="pg">{page}</span></span></div></section>')

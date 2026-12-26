@@ -17,6 +17,10 @@ window.addEventListener('load', () => {
     new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,isComposing}));
   const search = value => {query.value = value; query.dispatchEvent(new Event('input'));};
   function check(ok, msg) {if (!ok) throw new Error(msg);}
+  const mode = document.querySelector('.float-nav .color-switch');
+  check(mode && document.querySelector('.slide').dataset.colorMode === 'dark','initial dark mode');
+  mode.click();
+  check([...document.querySelectorAll('.slide')].every(s => s.dataset.colorMode === 'light'),'switch all');
   key('t');
   check(document.querySelectorAll('.thumb').length===6,'thumbnail count');
   const thumb = document.querySelector('.thumb');
@@ -58,6 +62,9 @@ window.addEventListener('load', () => {
   check(location.hash === '#1','wrap');
   key('v');
   check(document.body.classList.contains('reading'),'reader');
+  const active = document.querySelector('.slide.active');
+  document.querySelector('.reader-tools .color-switch').click();
+  check(active.dataset.colorMode === 'dark' && active.matches('.active'),'reader mode retains page');
   document.getElementById('readMore').click();
   check(document.getElementById('readReset').textContent === '150%','reader zoom');
   window.deckJump(3);
@@ -75,6 +82,7 @@ window.addEventListener('load', () => {
 
 if __name__ == "__main__":
     data = json.loads((ROOT / "tests/projection-example.json").read_text())
+    data["extra_css"] = ":root{--deck-mode:dark}"
     data["include_notes"] = True
     data["slides"][2]["notes"] = "hidden-note-probe"
     html = render_document("slide-deck", data)["html"]

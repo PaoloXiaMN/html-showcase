@@ -255,6 +255,17 @@ _slide["layout"]["enum"].extend(["chapter", "divider", "full-data", "hero-metric
 _slide["media"]["type"] = ["object", "string"]
 _slide["id"] = {"type": "string"}
 _slide["compact"] = {"type": "boolean"}
+_slide["light"] = {"type": "boolean", "description": "深色版式切换浅色底"}
+_slide["zoom"] = {"type": "number", "description": "单页内容区缩放倍率（如 0.85–1.25）"}
+_slide["title_px"] = {"type": "integer", "description": "单页主标题字号（px）微调"}
+_slide["split_ratio"] = {"type": "string", "description": "双栏宽度比，如 50:50 / 58:42 / 65:35 / 42:58"}
+_slide["swap_cols"] = {"type": "boolean", "description": "双栏构图左右互换"}
+for _tpl in TEMPLATE_REGISTRY.values():
+    _tpl["schema"]["properties"]["editable"] = {"type": "boolean", "description": "是否注入离线编辑与排版面板（默认 true）"}
+    _tpl["schema"]["properties"]["facts"] = {
+        "type": "object",
+        "description": "可溯源证据账本：集中定义基线、目标、AST 公式与来源摘录，全稿用 {{key}} 或 '@key' 单点联动",
+    }
 
 
 def validate_input(value, schema, path="data"):
