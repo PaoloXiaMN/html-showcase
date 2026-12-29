@@ -99,6 +99,7 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str, *, palette=None) ->
                 "foot_point": data.get("cover_foot"),
                 "notes": data.get("cover_notes"),
                 "block_offsets": data.get("cover_offsets", []),
+                "inset_photo": data.get("cover_inset"),
                 "time": data.get("cover_time"),
             }
         )
@@ -161,6 +162,10 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str, *, palette=None) ->
             else ""
         )
 
+        if layout=="photo" or (layout=="cover" and s.get("photos")):
+            from ..photos import compose as photo_compose
+            slide_els.append(photo_compose(s,idx,active_cls,pg_str,_slide_meta_attrs(s,layout),confidentiality))
+            continue
         if layout in LAYOUTS:
             slide_els.append(compose(s, idx, active_cls, pg_str, confidentiality, step_attr))
             continue
@@ -634,6 +639,14 @@ def render_slide_deck(data: Dict[str, Any], theme_name: str, *, palette=None) ->
             "</section>"
         )
 
+    from ..photos import frame
+    for i, item in enumerate(all_slides):
+        if item.get("inset_photo"):
+            if item.get("layout","content") not in ("content","dark","cover","closing") or item.get("photos"):
+                raise ValueError("侧图仅用于普通封面、正文和结尾")
+            photo=frame(item["inset_photo"],i,0,"split")
+            markup=slide_els[i].replace('class="slide ', 'class="slide ph-side ',1)
+            slide_els[i]=markup.rsplit("</section>",1)[0]+f'<div class="ph-gallery">{photo}</div></section>'
     if data.get("include_notes") is False:
         notes_list = [""] * total
     notes_json = _json.dumps(notes_list, ensure_ascii=False).replace("<", r"\u003c")

@@ -238,7 +238,7 @@ TOOLS.append({
 _PROJECT_EXTRA_STRINGS = ("title", "base_dir", "profile", "cycle_id", "review_id", "candidate_id", "stop_reason")
 TOOLS.append({
     "name": "manage_project",
-    "description": "演示项目全流程管理：需求访谈、叙事分镜、视觉提案、内容锁定、证据账本（update_facts）、七维总监评审、多轮复评（quality_cycle）与客户/内部双版打包交付。",
+    "description": "演示项目全流程管理：图文导演（visual_director）、需求访谈、叙事分镜、视觉提案、内容锁定、证据账本（update_facts）、七维总监评审、多轮复评（quality_cycle）与客户/内部双版打包交付。",
     "inputSchema": {
         "type": "object",
         "required": ["operation", "project_dir"],
@@ -256,7 +256,7 @@ TOOLS.append({
 })
 TOOLS.append({
     "name": "sync_edited_html",
-    "description": "将用户在浏览器中编辑和微调排版后的 HTML 文件（文字、积木增删、图表改数、截图热点坐标、证据账本、分栏比例、缩放、讲者备注）无损提取并回写至 JSON 源稿或演示项目。",
+    "description": "将用户在浏览器中编辑和微调排版后的 HTML 文件（配图与裁切、文字、积木增删、图表改数、截图热点坐标、证据账本、分栏比例、缩放、讲者备注）无损提取并回写至 JSON 源稿或演示项目。",
     "inputSchema": {
         "type": "object",
         "required": ["html_path"],

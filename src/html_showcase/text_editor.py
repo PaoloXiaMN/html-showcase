@@ -10,6 +10,7 @@ from .editor_gate_js import GATE_EDITOR
 from .ledger_editor import LEDGER_EDITOR
 from .editor_drafts import DRAFT_EDITOR
 from .editor_position import POSITION_EDITOR
+from .editor_photos import PHOTO_UI, PHOTO_EDITOR
 
 EDITOR = r"""<script id="hs-text-editor">
 (() => {
@@ -137,6 +138,7 @@ EDITOR = r"""<script id="hs-text-editor">
         <div class="box-title"><span>📍 截图热点打标（点击图片落点）</span><small id="pinCoords"></small></div>
         <div class="row wrap" id="pinList"></div>
       </div>
+""" + PHOTO_UI + r"""
       <details id="chartWrap" hidden>
         <summary>📊 图表数据微调</summary>
         <div id="chartRows"></div>
@@ -256,11 +258,12 @@ EDITOR = r"""<script id="hs-text-editor">
       syncPinControls();
       syncChartControls();
       syncFactsControls();
+      syncPhotoControls();
       auditActive();
     }
   }
 
-""" + BLOCKS_EDITOR + r"""
+""" + PHOTO_EDITOR + BLOCKS_EDITOR + r"""
 """ + CHARTS_EDITOR + r"""
 """ + LEDGER_EDITOR + r"""
   // --- Traceable Evidence Ledger (Facts) Inspector & Editor ---
@@ -369,7 +372,7 @@ EDITOR = r"""<script id="hs-text-editor">
     const el = e.target;
     if (!(el instanceof Element) || !peers.has(el) ||
         (deck && !el.closest('.slide')) ||
-        el.closest('script,style,noscript,canvas,button,input,textarea,select,video,audio,.no-print,.pg,[contenteditable]')) return;
+        el.closest('.ph-attrib,.ph-missing,script,style,noscript,canvas,button,input,textarea,select,video,audio,.no-print,.pg,[contenteditable]')) return;
     if (el.closest('svg') && !el.matches('text,tspan')) return;
     const texts = Array.from(el.childNodes).filter(n => n.nodeType === 3 && n.data.trim());
     let node = texts[0];
@@ -593,6 +596,10 @@ EDITOR = r"""<script id="hs-text-editor">
   window.addEventListener('click', e => {
     if (suppressClick && e.target !== host) {e.preventDefault();e.stopImmediatePropagation();return;}
     if (panel.hidden || e.target === host) return;
+    if (e.target.closest?.('.ph-gallery figure') && !e.target.closest('figcaption')) {
+      selectPhoto(e.target.closest('.ph-gallery figure'));
+      e.stopImmediatePropagation(); return;
+    }
     // Hotspot pin selection or click-to-place on product screenshot (.walk-photo)
     if (e.target instanceof Element) {
       const clickedPin = e.target.closest('.walk-pin');

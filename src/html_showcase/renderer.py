@@ -33,7 +33,7 @@ LOCAL_SVG_IMG_RE = re.compile(
     r"""(<image\b[^>]*?\b(?:xlink:)?href\s*=\s*)(["'])([^"']+)\2""",
     re.IGNORECASE,
 )
-LOCAL_CSS_URL_RE = re.compile(r"""(url\(\s*)(["']?)([^)"']+)\2(\s*\))""", re.IGNORECASE)
+LOCAL_CSS_URL_RE = re.compile(r"""(\burl\(\s*)(["']?)([^)"']+)\2(\s*\))""", re.IGNORECASE)
 CLOSE_STYLE_RE = re.compile(r"</\s*style", re.IGNORECASE)
 
 
@@ -44,7 +44,7 @@ def embed_local_images(html_text: str, base_dir: Optional[str] = None) -> Dict[s
 
     def _to_data_uri(src: str) -> Optional[str]:
         nonlocal embedded
-        cleaned = src.strip()
+        cleaned = html.unescape(src.strip())
         lower = cleaned.lower()
         if not cleaned or lower.startswith(("data:", "http://", "https://", "//", "#", "about:", "blob:")):
             return None
@@ -134,7 +134,7 @@ def _local_brand_css(data):
 def render_document(
     template: str,
     data: Dict[str, Any],
-    theme: str = "editorial",
+    theme: Optional[str] = None,
     output_path: Optional[str] = None,
     embed_images: bool = True,
     base_dir: Optional[str] = None,
@@ -144,6 +144,15 @@ def render_document(
         raise ValueError(
             f"未知模板 '{template}'，可用模板：{', '.join(TEMPLATE_REGISTRY.keys())}"
         )
+    if theme is None:
+        theme="editorial"
+        if template=="slide-deck" and isinstance(data,dict) and not theme_overrides:
+            from .advisor import business_default
+            from .designs import DESIGNS
+            data=business_default(data)
+            theme=(data.get("brand_theme") or {}).get("base") or (data.get("_showcase") or {}).get("theme")
+            if not theme:
+                theme=DESIGNS[data["design"]][1] if data.get("design") in DESIGNS else "editorial"
     if theme not in THEMES:
         raise ValueError(f"未知主题 '{theme}'，可用主题：{', '.join(THEMES.keys())}")
 
@@ -177,6 +186,10 @@ def render_document(
         from .profiles import typography_css
         base_css += typography_css(data["typography"])
     if is_deck:
+        from .photos import CSS as photo_css
+        if data.get("editable",True) or data.get("cover_inset") or any(
+                s.get("layout")=="photo" or s.get("photos") or s.get("inset_photo") for s in data["slides"]):
+            base_css += photo_css
         from .business import LAYOUTS, CSS
         if any(s.get("layout") in LAYOUTS for s in data.get("slides", [])):
             base_css += CSS
@@ -275,9 +288,21 @@ def render_document(
     if is_deck:
         from .preflight import evidence, privacy
         preflight["evidence"] = evidence(raw_data)
+        from .visual_director import review
+        from .editorial import review_copy
+        preflight["copy"] = review_copy(data)
+        preflight["images"] = review(data)
+        if data.get("include_notes") is False and any(
+                f["type"] in ("missing-photo","ai-evidence") for f in preflight["images"]["findings"]):
+            preflight["blocked_images"] = True
+            validation["ok"] = False
+            validation["errors"].append("请补齐客户版图片，真实案例或实机证据不得使用 AI 概念图")
         if data.get("include_notes") is False:
             check = privacy(full_html, raw_data)
             preflight["privacy"] = check
+            if preflight.get("blocked_images"):
+                full_html = None
+                output_path = None
             if check["issues"]:
                 validation["ok"] = False
                 validation["errors"].append("客户版隐私检查未通过：" + ", ".join(check["issues"]))

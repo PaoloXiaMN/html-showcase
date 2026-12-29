@@ -1,0 +1,167 @@
+{
+  "title": "城市夜读计划",
+  "confidentiality": "虚构案例 · 版式演示",
+  "slides": [
+    {
+      "layout": "cover",
+      "title": "书店晚两小时打烊",
+      "lead": "三家社区书店，先试四周。",
+      "photos": [
+        {
+          "src": "night/street.jpg",
+          "origin": "ai",
+          "alt": "雨夜亮着灯的社区书店",
+          "credit": "ImageGen"
+        }
+      ],
+      "composition": "immersive"
+    },
+    {
+      "layout": "photo",
+      "title": "八点才下地铁",
+      "lead": "以往这会儿书店已经关门了。现在走过去，还能挑本书，坐下来读到十点。",
+      "photos": [
+        {
+          "src": "night/aisle.jpg",
+          "origin": "ai",
+          "alt": "读者在书架前挑书",
+          "credit": "ImageGen"
+        }
+      ],
+      "composition": "split"
+    },
+    {
+      "layout": "photo",
+      "title": "这儿有人坐吗？",
+      "lead": "书还扣在桌上，包也没拿走。\n要是只数坐着的人，就会多算一个空位。",
+      "photos": [
+        {
+          "src": "night/table.jpg",
+          "origin": "ai",
+          "alt": "桌上扣着一本书，旁边放着眼镜，椅背上挂着布袋",
+          "credit": "ImageGen"
+        }
+      ],
+      "composition": "asymmetric",
+      "media_position": "left"
+    },
+    {
+      "layout": "photo",
+      "title": "头一回来的人，几点进店？",
+      "lead": "",
+      "photos": [
+        {
+          "src": "night/reader.jpg",
+          "origin": "ai",
+          "alt": "读者在窗边灯下翻书",
+          "credit": "ImageGen",
+          "x": 56,
+          "mask": 97,
+          "opacity": 65
+        }
+      ],
+      "composition": "ambient"
+    },
+    {
+      "layout": "photo",
+      "title": "“您是第一次来吗？”",
+      "lead": "三家店都在通勤路上。试点这四周，店员在门口问这一句，顺手记下时间。",
+      "photos": [
+        {
+          "src": "night/aisle.jpg",
+          "origin": "ai",
+          "alt": "读者在书架前挑书",
+          "credit": "ImageGen",
+          "y": 46
+        }
+      ],
+      "composition": "banner"
+    },
+    {
+      "layout": "photo",
+      "title": "进门和落座，分开记",
+      "lead": "",
+      "photos": [
+        {
+          "src": "night/street.jpg",
+          "origin": "ai",
+          "alt": "雨夜亮着灯的社区书店",
+          "credit": "ImageGen",
+          "x": 89,
+          "caption": "进店时记下时间"
+        },
+        {
+          "src": "night/aisle.jpg",
+          "origin": "ai",
+          "alt": "读者在书架前挑书",
+          "credit": "ImageGen",
+          "caption": "在书架前挑书，算到店"
+        },
+        {
+          "src": "night/reader.jpg",
+          "origin": "ai",
+          "alt": "读者在窗边灯下翻书",
+          "credit": "ImageGen",
+          "x": 64,
+          "y": 89,
+          "zoom": 2.35,
+          "caption": "坐下再记座位"
+        }
+      ],
+      "composition": "storyboard"
+    },
+    {
+      "layout": "photo",
+      "title": "这两个位置都有人用",
+      "lead": "",
+      "photos": [
+        {
+          "src": "night/table.jpg",
+          "origin": "ai",
+          "alt": "桌上扣着一本书，旁边放着眼镜，椅背上挂着布袋",
+          "credit": "ImageGen",
+          "caption": "人暂时离开，东西还在"
+        },
+        {
+          "src": "night/reader.jpg",
+          "origin": "ai",
+          "alt": "读者在窗边灯下翻书",
+          "credit": "ImageGen",
+          "x": 56,
+          "caption": "读者正在看书"
+        }
+      ],
+      "composition": "compare"
+    },
+    {
+      "layout": "photo",
+      "title": "第一次来的读者中",
+      "lead": "",
+      "photos": [
+        {
+          "src": "night/street.jpg",
+          "origin": "ai",
+          "alt": "雨夜亮着灯的社区书店",
+          "credit": "ImageGen",
+          "style": "雨夜暖光",
+          "mask": 96
+        }
+      ],
+      "composition": "metric",
+      "metric": {
+        "value": "{{share.value}}",
+        "unit": "%",
+        "label": "是在晚上八点后进店的"
+      },
+      "source": "虚构示例 · 三家店四周内首次到访的读者"
+    }
+  ],
+  "facts": {
+    "share": {
+      "value": 38,
+      "unit": "%",
+      "status": "estimated",
+      "source": "虚构样本"
+    }
+  }
+}

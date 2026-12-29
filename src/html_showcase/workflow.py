@@ -62,6 +62,9 @@ def export_checked(args):
     source = path.read_text(encoding="utf-8")
     result = validate_html(source)
     result["preflight"] = inspect_saved(source)
+    if result["preflight"].get("blocked_images"):
+        result["errors"].append("请补齐客户版图片并核实真实案例与实机证据")
+        return dict(result, ok=False, export_blocked=True)
     if result["preflight"].get("privacy", {}).get("issues"):
         return dict(result, ok=False, export_blocked=True)
     if result["ok"]:
@@ -95,6 +98,9 @@ def deliver(args):
             raise ValueError("no_notes 仅支持 slide-deck")
         data["include_notes"] = False
     saved = data.get("_showcase", {}) if isinstance(data, dict) else {}
+    if is_deck and not any(args.get(k) for k in ("theme","profile","brand_theme","brand_kit")):
+        from .advisor import business_default
+        data=business_default(data)
     theme = args.get("theme") or saved.get("theme", "editorial")
     if is_deck and data.get("design") and not args.get("theme") and (args.get("design") or not saved.get("theme")):
         theme = DESIGNS[data["design"]][1]
@@ -136,7 +142,7 @@ def deliver(args):
         data = normalize(candidate)
     if is_deck and result.get("audit"):
         result["preflight"]["visual"] = result["audit"].get("consistency", {})
-    if result.get("preflight", {}).get("privacy", {}).get("issues"):
+    if result.get("preflight", {}).get("blocked_images") or result.get("preflight", {}).get("privacy", {}).get("issues"):
         return dict(result, export_blocked=True)
     if auto:
         result["changes"] = changes

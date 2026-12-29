@@ -178,6 +178,35 @@ def pack_editable_source(template: str, data: Dict[str, Any], theme: str, bindin
         _, ledger_summary = resolve_facts(data)
         cleaned = _strip_large_data_uris(deepcopy(data))
         ledger_entries = ledger_summary["entries"]
+    if template=="slide-deck":
+        slides = cleaned.get("slides") or []
+        start = int(bool(slides and slides[0].get("layout")!="cover" and not cleaned.get("omit_cover")))
+        if is_public:
+            if not start:
+                cleaned.pop("cover_inset",None)
+            for item in [cleaned.get("cover_inset")]+[s.get("inset_photo") for s in slides]:
+                if item:
+                    for key in list(item):
+                        if key not in ("src","origin","credit","alt","caption","x","y","zoom","mask","opacity"):
+                            del item[key]
+        if start and (cleaned.get("cover_inset") or {}).get("src"):
+            cleaned["cover_inset"]["src"]="__HS_PHOTO_0-0__"
+        for idx, slide in enumerate(slides,start):
+            if (slide.get("inset_photo") or {}).get("src"):
+                slide["inset_photo"]["src"]=f"__HS_PHOTO_{idx}-0__"
+            if is_public:
+                slide.pop("image_brief",None)
+                if slide.get("layout") not in ("photo","cover"):
+                    slide.pop("photos",None)
+            if slide.get("layout")=="photo" or (slide.get("layout")=="cover" and slide.get("photos")):
+                slide["photos"] = slide.get("photos") or [{}]
+                for n, photo in enumerate(slide["photos"]):
+                    if photo.get("src"):
+                        photo["src"]=f"__HS_PHOTO_{idx}-{n}__"
+                    if is_public:
+                        for key in list(photo):
+                            if key not in ("src","origin","credit","alt","caption","x","y","zoom","mask","opacity"):
+                                del photo[key]
     payload: Dict[str, Any] = {"template": template, "theme": theme, "data": cleaned}
     if bindings and not is_public:
         payload["bindings"] = bindings
@@ -203,6 +232,7 @@ class _SlideDOMExtractor(HTMLParser):
         self.doc_title: Optional[str] = None
         self._in_doc_title = False
         self.slides: List[Dict[str, Any]] = []
+        self.photos = {}
         self._cur_slide: Optional[Dict[str, Any]] = None
         self._slide_depth = 0
         self._capture_key: Optional[str] = None
@@ -214,6 +244,10 @@ class _SlideDOMExtractor(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: List[tuple]) -> None:
         ad = dict(attrs)
+        if tag=="img":
+            if ad.get("data-hs-photo"):
+                self.photos[ad["data-hs-photo"]]=ad.get("src","")
+            return
         cls = set((ad.get("class") or "").split())
 
         if tag == "title" and self._cur_slide is None:
@@ -299,6 +333,8 @@ class _SlideDOMExtractor(HTMLParser):
             self._buf.append(data)
 
     def handle_endtag(self, tag: str) -> None:
+        if tag=="img":
+            return
         if self._in_doc_title and tag == "title":
             self._in_doc_title = False
             self.doc_title = "".join(self._buf).strip()
@@ -434,7 +470,20 @@ def extract_edited_data(
         extracted = payload.get("data")
         if not isinstance(extracted, dict):
             raise ValueError("内嵌源数据格式无效")
-        merged = _restore_assets(extracted, source_data, fallback_uris)
+        other_uris = list(fallback_uris)
+        for value in dom.photos.values():
+            if value in other_uris:
+                other_uris.remove(value)
+        merged = _restore_assets(extracted, source_data, other_uris)
+        if template=="slide-deck":
+            for slide in [*merged.get("slides", []),{"inset_photo":merged.get("cover_inset")}]:
+                for photo in [*(slide.get("photos") or []),slide.get("inset_photo") or {}]:
+                    match=re.fullmatch(r"__HS_PHOTO_([0-9]+-[0-9]+)__",photo.get("src",""))
+                    if match:
+                        value=dom.photos.get(match[1])
+                        if not value:
+                            raise ValueError("缺少对应图片 "+match[1])
+                        photo["src"]=value
     elif source_data is not None:
         merged = deepcopy(source_data)
         if dom.doc_title and template != "slide-deck":

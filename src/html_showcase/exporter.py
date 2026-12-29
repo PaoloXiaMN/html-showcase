@@ -377,9 +377,11 @@ def audit_html(html_path: str, preset: str = "desktop", timeout_sec: int = 30) -
     is_slide_deck = 'data-layout="slide-deck"' in raw_html[:800]
     w, h = (1280, 720) if is_slide_deck else VIEWPORT_PRESETS.get(preset, (1200, 1600))
 
+    from .photo_audit import PROBE
     probe_js = r"""
 <script>
 (function(){
+""" + PROBE + r"""
   function orphanCheck(el){
     if (!el) return null;
     var txt = (el.innerText || '').trim();
@@ -500,7 +502,7 @@ def audit_html(html_path: str, preset: str = "desktop", timeout_sec: int = 30) -
           }
         });
 
-        var titleEl = sl.querySelector('.cover-title, .slide-title, .sec-div-title, .biz-title');
+        var titleEl = sl.querySelector('.ph-title, .cover-title, .slide-title, .sec-div-title, .biz-title');
         var orph = orphanCheck(titleEl);
         if (orph) {
           warnings.push({ page: pg, type: 'orphan-title', last_line: orph.last_line, msg: '第 ' + pg + ' 页标题出现孤字换行（末行仅“' + orph.last_line + '”）' });
@@ -535,7 +537,7 @@ def audit_html(html_path: str, preset: str = "desktop", timeout_sec: int = 30) -
         var heading=sl.matches('[data-layout=closing],[data-layout=cover]') ? null : sl.querySelector('.slide-title,.biz-head .biz-title');
         var logo=sl.querySelector('img[alt*="logo" i],img[class*="logo"]');
         var family=heading && heading.matches('.biz-title') ? 'biz-title' : 'slide-title';
-        metrics.push({ page: pg, overflow_v: maxV, overflow_h: hOverflow, chars: charCount,
+        metrics.push({ page: pg, photos:photoQuality(sl,pg,errors,warnings), overflow_v: maxV, overflow_h: hOverflow, chars: charCount,
           title:box(heading, family), logo:box(logo,logo && (logo.className || 'logo')) });
         sl.setAttribute('style', prevCss);
         if (idx !== 0) sl.classList.remove('active');
@@ -599,6 +601,10 @@ def audit_html(html_path: str, preset: str = "desktop", timeout_sec: int = 30) -
     if is_slide_deck:
         from .preflight import visual
         res["consistency"] = visual(res.get("metrics", []))
+        for warning in res["warnings"]:
+            if warning["type"].startswith("photo-"):
+                res["consistency"]["findings"].append(dict(type=warning["type"],pages=[warning["page"]],msg=warning["msg"]))
+                res["consistency"]["status"]="review"
     res["source_html"] = str(src)
     return res
 

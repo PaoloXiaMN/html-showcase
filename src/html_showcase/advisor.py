@@ -43,7 +43,7 @@ QUESTIONS.update({key:(prompt,["待补充"]) for key,prompt in BUSINESS.items()}
 
 
 def business(brief):
-    return bool(re.search("客户|企业|商业|销售|采购|路演|董事会|科技|产品发布|解决方案|投研|架构|商务", " ".join(
+    return brief.get("style") in ("consulting","executive") or bool(re.search("工业|制造|融资|投资人|投资者|投标|技术评审|工程部署|产品首发|客户|企业|商业|销售|采购|路演|董事会|科技|产品发布|解决方案|投研|架构|商务", " ".join(
         str(brief.get(key,"")) for key in ("title","goal","audience","visual","scene"))))
 
 
@@ -88,9 +88,12 @@ def narrative(brief):
 
 def directions(brief):
     text = str(brief.get("visual") or "")+" "+str(brief.get("title") or "")
+    for cue,name in [("人文","warm-human"),("东方","chinese-modern"),("杂志","editorial-magazine")]:
+        if cue in str(brief.get("visual") or ""):
+            return [name,"executive-tech","product-keynote"]
     if business(brief):
         first = next((name for cue,name in [
-            ("架构|工程|部署","engineering-blueprint"),("发布|新品","product-keynote"),
+            ("架构|工程|部署|技术评审","engineering-blueprint"),("发布|新品|首发","product-keynote"),
             ("投研|分析|数据","strategic-analytics"),("智能科技|AI 创新","ai-intelligence")
         ] if re.search(cue,text)), "executive-tech")
         return list(dict.fromkeys([first,"executive-tech","product-keynote","ai-intelligence"]))[:3]
@@ -100,6 +103,16 @@ def directions(brief):
         if cue in text:
             return list(dict.fromkeys([name] + options))[:3]
     return options
+
+
+def business_default(deck, brief=None):
+    """Choose a preset only for unstyled business decks."""
+    if any(deck.get(k) for k in ("design","design_map","brand_theme","theme_overrides","theme","_showcase","typography")):
+        return deck
+    context={**deck, **(brief or {})}
+    if not business(context):
+        return deck
+    return dict(deck,design=directions(context)[0])
 
 
 def pages(deck):
@@ -139,7 +152,7 @@ def snapshot(deck, field):
             for k, v in obj.items():
                 if k in ("id", "_showcase"):
                     continue
-                if field in ("text", "data") and k in ("block_offsets","cover_offsets"):
+                if field in ("text", "data") and k in ("block_offsets","cover_offsets","composition","photos","image_brief","cover_inset","inset_photo"):
                     continue
                 if field == "data" and k in ("design","design_map","time","duration","layout","style","start_view","wrap","rationale","transition",
                                              "zoom","title_px","split_ratio","swap_cols","compact","cards_layout","media_position","chart_position","dark","light"):

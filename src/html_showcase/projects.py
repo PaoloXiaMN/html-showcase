@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 from uuid import uuid4
 
-from .advisor import (ARCS, LOCKS, MODES, QUESTIONS, STAGES, changes, directions,
+from .advisor import (ARCS, LOCKS, MODES, QUESTIONS, STAGES, business_default, changes, directions,
                       narrative, pages, questions, report, snapshot, storyboard)
 from . import director
 from .decks import normalize, plan
@@ -16,7 +16,10 @@ from .profiles import LAYOUTS, apply_settings, load_profile, profile_review, sum
 from .studio import preview_designs
 from .workflow import deliver
 
+from .visual_director import DENSITY, direct
+
 OPS = {
+    "visual_director": ("配图规划和素材匹配。generate 项由宿主用内置生图工具执行，存入项目 assets 并带 slide_id、origin=ai 回传。request-original 仅用真实图。apply=true 写入匹配结果", "genre density art_direction assets apply"),
     "start_project": ("新建演示项目，传入已知需求和可选原稿", "title mode brief data base_dir profile"),
     "apply_profile": ("将指定配置快照应用到当前项目，重置设计与成品确认", "profile"),
     "interview_brief": ("返回最多三个尚未回答的问题与建议", ""),
@@ -36,6 +39,13 @@ OPS = {
     "deliver_project": ("按确认状态分别打包内部版和客户版，默认检查排版", "pdf audit"),
 }
 FIELDS = {
+    "genre":{"type":"string","enum":list(DENSITY)},
+    "density":{"type":"number","minimum":0,"maximum":1},
+    "art_direction":{"type":"string"},
+    "assets":{"type":"array","items":{"type":"object","required":["file","origin"],
+              "properties":{"file":{"type":"string"},"slide_id":{"type":"string"},"credit":{"type":"string"},
+                            "origin":{"enum":["ai","real","product","illustration","unknown"]},
+                            "alt":{"type":"string"},"tags":{"type":"array","items":{"type":"string"}}}}},
     "action":{"type":"string","enum":["start","status","score","next","stop","apply"]},
     "target":{"type":"integer","minimum":1,"maximum":100},
     "max_rounds":{"type":"integer","minimum":1,"maximum":3},
@@ -220,7 +230,7 @@ def project(name,args):
                 for key in ("audience","goal"):
                     if args["data"].get(key):
                         b.setdefault(key,args["data"][key])
-                replace_deck(root,s,normalize(apply_settings(args["data"],prefs)))
+                replace_deck(root,s,business_default(normalize(apply_settings(args["data"],prefs)),b))
         else:
             s["approved"]=[]
             s.pop("review",None)
@@ -255,11 +265,26 @@ def project(name,args):
         else:
             raise ValueError("需要真实提纲 outline 或原稿 data")
         draft=apply_settings(draft,prefs)
+        if not deck:
+            draft=business_default(draft,b)
         replace_deck(root,s,draft)
         s["arc"]=arc
         result.update(storyboard=storyboard(draft),structure=ARCS[arc][1],data=draft)
     elif not deck:
         raise ValueError("请先生成分镜或导入原稿")
+    elif name=="visual_director":
+        result=direct(root,s,args)
+        candidate=normalize(result.pop("candidate"))
+        result["applied"]=False
+        if args.get("apply"):
+            if candidate!=deck:
+                replace_deck(root,s,candidate)
+                result["applied"]=True
+            if args.get("assets"):
+                write(root/"assets/visual-library.json",result["library"])
+        result["data"]=candidate
+        result["plan_path"]=str(root/"reviews/visual-plan.json")
+        write(Path(result["plan_path"]),{k:v for k,v in result.items() if k!="data"})
     elif name=="lock_content":
         for field in args["locks"]:
             if field not in LOCKS and not (field.startswith("page:") and snapshot(deck,field)):
@@ -387,7 +412,7 @@ def project(name,args):
         s["last_delivery"]=result["packages"]
     else:
         raise ValueError("未知项目操作")
-    if name not in ("resume_project","suggest_narrative","interview_brief") and not (name=="verify_changes" and not args.get("apply")):
+    if name not in ("resume_project","suggest_narrative","interview_brief") and not (name in ("verify_changes","visual_director") and not args.get("apply")):
         if name=="lock_content" and read(root/"deck.json")!=deck:
             write(file,s)
         else:

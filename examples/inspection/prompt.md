@@ -1,0 +1,5 @@
+# 工业视觉检测工位
+
+虚构方案，内置 ImageGen 生成。概念示意，非产品实拍。
+
+Single 16:9 wide landscape photograph for an engineering proposal. Professional industrial product photography of a fictional precision optical inspection station for machined aluminum flanges. Right third: one compact dark graphite box machine vision camera with a ribbed black cylindrical macro lens pointing straight down through a separate small circular white LED ring light, securely mounted to a vertical brushed aluminum extrusion with brackets and a tidy black cable. Under it one circular machined silver flange with bolt holes seated horizontally on a black locating fixture. Tight three-quarter side view showing the complete camera, light and workpiece, in sharp focus. The entire left 48 percent is empty very dark navy matte enclosure wall in shadow for typography. Controlled cool white raking light reveals real machining marks, metal edge highlights and black anodizing. Neutral colors, credible scale, understated high-end industrial catalog. No floating graphics, no blue beams, no holograms, no lettering, no UI, no people, no logos, no visible text.

@@ -39,6 +39,7 @@ SYNC_EDITOR = r"""
       domSlides.forEach((sl, domIdx) => {
         const moves=offsets(sl);
         if (autoCover && domIdx === 0) {
+          exportInset(sl,data,'cover_inset',restoreAssets);
           if (moves.length) data.cover_offsets=moves;
           else delete data.cover_offsets;
           const tKey = 'cover_title' in data ? 'cover_title' : 'title';
@@ -61,6 +62,7 @@ SYNC_EDITOR = r"""
         const sIdx = domIdx - (autoCover ? 1 : 0);
         const sObj = data.slides[sIdx];
         if (!sObj || typeof sObj !== 'object') return;
+        exportInset(sl,sObj,'inset_photo',restoreAssets);
         if (moves.length) sObj.block_offsets=moves;
         else delete sObj.block_offsets;
         const lay = (sObj.layout || 'content').toLowerCase();
@@ -97,7 +99,9 @@ SYNC_EDITOR = r"""
           if (nv || 'notes' in sObj) sObj.notes = nv;
         }
 
-        if (lay === 'cover') {
+        if (sl.classList.contains('ph')) {
+          exportPhotos(sl,sObj,restoreAssets);
+        } else if (lay === 'cover') {
           const tKey = 'cover_title' in sObj ? 'cover_title' : 'title';
           const ct = readEl(sl, '.cover-title', sObj[tKey]);
           if (ct !== undefined) sObj[tKey] = ct;
@@ -346,7 +350,7 @@ SYNC_EDITOR = r"""
     }
 
     if (restoreAssets) {
-      const uris = Array.from(document.querySelectorAll('img[src^="data:"]')).map(im => im.getAttribute('src'));
+      const uris = Array.from(document.querySelectorAll('img[src^="data:"]:not([data-hs-photo])')).map(im => im.getAttribute('src'));
       let cursor = 0;
       const walk = obj => {
         if (Array.isArray(obj)) return obj.map(walk);

@@ -253,7 +253,7 @@ def operate(name, args):
             with tempfile.TemporaryDirectory() as tmp:
                 html = str(Path(tmp) / "preview.html")
                 saved = deck.get("_showcase", {})
-                theme = args.get("theme") or saved.get("theme", "editorial")
+                theme = args.get("theme") or saved.get("theme")
                 res = render_document("slide-deck", deck, theme, html,
                                       base_dir=args.get("base_dir") or saved.get("base_dir"))
                 if not res["ok"]:

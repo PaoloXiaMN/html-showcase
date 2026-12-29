@@ -42,7 +42,7 @@ LAYOUT_EDITOR = r"""
   }
 
   function titleElOf(sl) {
-    return sl ? sl.querySelector('.cover-title, .slide-title, .sec-div-title, .biz-title') : document.querySelector('h1');
+    return sl ? sl.querySelector('.ph-title, .cover-title, .slide-title, .sec-div-title, .biz-title') : document.querySelector('h1');
   }
 
   function syncLayoutControls() {

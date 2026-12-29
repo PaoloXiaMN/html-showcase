@@ -4,7 +4,7 @@ import math
 
 # Ordinals are per selector, so stage controls and animation elements don't shift them.
 MOVABLE = [
-    ".cover-title", ".cover-sub", ".slide-title", ".slide-lead", ".biz-title",
+    ".ph-title", ".ph-lead", ".ph-stat", ".cover-title", ".cover-sub", ".slide-title", ".slide-lead", ".biz-title",
     ".sec-div-title", ".dh-main", ".dh-claim", ".biz-copy", ".biz-bars", ".biz-num",
     ".kpi-card", ".card", ".slide-body .bullet-list > li", ".biz-entry", ".biz-layer",
     ".dh-sup-item", ".slide-body table", ".slide-body figure", ".slide-body > .grid"

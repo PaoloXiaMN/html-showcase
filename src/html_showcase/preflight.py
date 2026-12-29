@@ -184,16 +184,20 @@ def inspect_saved(source):
     data = payload.get("data", {})
     if payload.get("template") != "slide-deck" or not data.get("slides"):
         return {}
+    from .visual_director import review
+    from .editorial import review_copy
     if data.get("include_notes") is False:
-        return {"privacy": privacy(source)}
-    return {"evidence": evidence(data)}
+        images=review(data)
+        blocked=any(f["type"] in ("missing-photo","ai-evidence") for f in images["findings"])
+        return {"copy":review_copy(data), "privacy": privacy(source), "images": images, "blocked_images": blocked}
+    return {"copy":review_copy(data), "evidence": evidence(data), "images":review(data)}
 
 
 def markdown(checks):
     lines = ["# 交付检查（内部）", "", "请对照原始凭证核实数字，并查看实际画面。"]
     for label, report in checks.items():
         lines.extend(["", "## " + label])
-        for key, title in (("evidence","数据与出处"),("visual","跨页版式"),("privacy","客户版脱敏")):
+        for key, title in (("evidence","数据与出处"),("visual","跨页版式"),("copy","文案复读与套话"),("images","图片与来源"),("privacy","客户版脱敏")):
             if key=="privacy" and label!="客户版":
                 continue
             check = report.get(key,{})
@@ -202,6 +206,8 @@ def markdown(checks):
             lines.extend(["", f"### {title} · {state}"])
             if key=="evidence" and check:
                 lines.append(f'共 {check["pages"]} 页，使用 {check["referenced"]}/{check["total"]} 条账本记录。')
+            if key=="images" and check:
+                lines.append(f'图像页 {check["illustrated"]}/{check["pages"]}。请人工核对图片内容与使用授权。')
             for item in check.get("findings", []):
                 pages = "、".join(map(str,item["pages"]))
                 lines.append(f'- 第 {pages} 页　{item["msg"]}')
