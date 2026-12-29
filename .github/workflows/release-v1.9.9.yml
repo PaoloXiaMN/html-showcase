@@ -1,0 +1,53 @@
+name: Test and publish HTML Showcase v1.9.9
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.9.9.yml']
+permissions:
+  contents: read
+env:
+  REVISION: 532793b78c2777f361cc5759568cbe39de771960
+jobs:
+  verify:
+    if: github.repository == 'PaoloXiaMN/html-showcase'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - name: Test release snapshot
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          python3 -c 'import json; assert json.load(open("plugin.json"))["version"] == "1.9.9"'
+          python3 -B -m unittest discover -s tests
+          python3 -B tests/run_photo_regression.py
+          python3 -B tests/run_direct_regression.py
+          python3 -B tests/run_preflight_regression.py
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REVISION }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish verified archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git rev-parse --verify -q refs/tags/v1.9.9; then
+            test "$(git rev-parse 'v1.9.9^{commit}')" = "$REVISION"
+          fi
+          if gh release view v1.9.9 >/dev/null 2>&1; then exit 0; fi
+          git archive --format=zip --prefix=html-showcase-1.9.9/ -o html-showcase-1.9.9.zip "$REVISION"
+          sha256sum html-showcase-1.9.9.zip > SHA256SUMS
+          sed 's|](../examples/|](https://github.com/PaoloXiaMN/html-showcase/blob/v1.9.9/examples/|g' docs/v1.9.9.md > notes.md
+          gh release create v1.9.9 html-showcase-1.9.9.zip SHA256SUMS --target "$REVISION" --latest --title 'HTML Showcase v1.9.9 · 科技商务演示、智能配图与离线换图' --notes-file notes.md
